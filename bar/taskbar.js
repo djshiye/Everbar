@@ -32,7 +32,7 @@ const BUTTON_KEYS = [
     ...[1, 2, 3, 4].flatMap(n => [`dot-color-${n}`, `dot-color-unfocused-${n}`]),
     'focus-highlight', 'focus-highlight-dominant', 'focus-highlight-color', 'focus-highlight-opacity',
     'highlight-appicon-hover', 'highlight-appicon-hover-background-color',
-    'highlight-appicon-pressed-background-color', 'highlight-appicon-hover-border-radius',
+    'highlight-appicon-pressed-background-color', 'highlight-appicon-hover-border-radius', 'highlight-roundness',
 ];
 
 export const Taskbar = GObject.registerClass(class EverbarTaskbar extends St.Widget {

@@ -44,6 +44,28 @@ t.checks(async check => {
     await reset();
     check('and back to the theme', [sheet() === undefined, panel().has_style_class_name('everbar-custom')], [true, false]);
 
+    // Round or square, at once and everywhere: the bar's own corners, and the highlights with theirs.
+    const under = (actor, name) => actor.has_style_class_name?.(name) ? actor
+        : actor.get_children().map(c => under(c, name)).find(Boolean);
+    const {dateMenu, quickSettings} = Main.panel.statusArea;
+    const corner = actor => actor.get_theme_node().get_border_radius(S.Corner.TOPLEFT);
+    const corners = () => [under(dateMenu, 'clock'), quickSettings, t.app('One')._tile].map(corner);
+    await t.open('One', 'Corners');
+    check('highlights are a little round', corners(), [8, 8, 8]);
+    await set('global-border-radius', 4);
+    check('they go with the bar, the clock too', [corner(panel()), ...corners()], [16, 16, 16, 16]);
+    await set('highlight-roundness', 0);
+    check('square highlights on a round bar', [corner(panel()), ...corners()], [16, 0, 0, 0]);
+    await set('highlight-appicon-hover-border-radius', 7);
+    check('also where a theme chose corners for the apps', corners(), [0, 0, 0]);
+    await set('highlight-roundness', 6);
+    check('and pills', corners(), [99, 99, 99]);
+    await set('highlight-roundness', -1);
+    check('automatic: the bar\'s and the theme\'s', corners(), [16, 16, 7]);
+    await reset();
+    check('back to a little round', corners(), [8, 8, 8]);
+    await t.closeAll();
+
     // The opacity follows the windows.
     await set('trans-use-custom-opacity', true);
     await set('trans-panel-opacity', 0.2);

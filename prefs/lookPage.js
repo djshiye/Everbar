@@ -36,7 +36,11 @@ export function lookPage(ctx) {
     const border = group(result, 'Corners and border');
     border.add(comboRow(ctx, 'global-border-radius', 'Corner roundness', [
         [0, 'Square'], [1, 'Slightly round'], [2, 'Round'], [3, 'Rounder'], [4, 'Very round'], [5, 'Roundest'],
-    ], 'For the bar and the items on it'));
+    ], 'For the bar itself'));
+    border.add(comboRow(ctx, 'highlight-roundness', 'Highlight roundness', [
+        [-1, 'Automatic'], [0, 'Square'], [1, 'Slightly round'], [2, 'Round'], [3, 'Rounder'], [4, 'Very round'],
+        [5, 'Roundest'], [6, 'Pill'],
+    ], 'Behind the clock, system icons and apps'));
     border.add(switchRow(ctx, 'trans-use-border', 'Border', 'A line along the side facing the screen'));
     border.add(shownWhen(spinRow(ctx, 'trans-border-width', 'Border thickness', {subtitle: 'In pixels'}),
         'trans-use-border'));

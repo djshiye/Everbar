@@ -12,13 +12,14 @@ import {isVertical} from './layout.js';
 import {setClass, setClasses} from './styleClass.js';
 
 export const STYLE_KEYS = [
-    'global-border-radius', 'trans-use-custom-bg', 'trans-bg-color', 'trans-use-custom-opacity', 'trans-panel-opacity',
+    'global-border-radius', 'highlight-roundness', 'trans-use-custom-bg', 'trans-bg-color', 'trans-use-custom-opacity', 'trans-panel-opacity',
     'trans-use-dynamic-opacity', 'trans-dynamic-behavior', 'trans-dynamic-distance', 'trans-dynamic-anim-target',
     'trans-use-custom-gradient', 'trans-gradient-top-color', 'trans-gradient-top-opacity',
     'trans-gradient-bottom-color', 'trans-gradient-bottom-opacity', 'trans-use-border', 'trans-border-width',
     'trans-border-use-custom-color', 'trans-border-custom-color',
 ];
 const RADIUS = 4, ROUNDEST = 5;   // px for each step of the "round corners" setting
+const PILL = 6;   // the last step for the highlights
 const INNER = {TOP: 'bottom', BOTTOM: 'top', LEFT: 'right', RIGHT: 'left'};
 const DEFAULT = {r: 24, g: 25, b: 29, a: 0.86}, DEFAULT_LIGHT = {r: 250, g: 250, b: 251, a: 0.86};
 
@@ -65,6 +66,8 @@ export class BarStyle {
         };
         for (let step = 1; step <= ROUNDEST; step++)
             classes[`everbar-round-${step}`] = step === radius;
+        for (let step = 0; step <= PILL; step++)
+            classes[`everbar-highlight-${step}`] = step === o.get('highlight-roundness');
         return classes;
     }
 

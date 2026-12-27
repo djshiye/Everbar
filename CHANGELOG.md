@@ -3,6 +3,12 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [1.0.4] - 2026-12-27
+
+- New on the Look page: "Highlight roundness", from square to pill, for the highlights behind the clock, the system
+  icons and the apps. It applies at once.
+- The clock's highlight goes with "Corner roundness", as the other items on the bar do. It always kept the same corners.
+
 ## [1.0.3] - 2026-12-27
 
 - The marks under an app show the right number of windows, in the right colour, as soon as a window opens or closes.
