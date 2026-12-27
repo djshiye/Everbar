@@ -12,7 +12,8 @@ import {isVertical} from './layout.js';
 import {setClass, setClasses} from './styleClass.js';
 
 export const STYLE_KEYS = [
-    'global-border-radius', 'highlight-roundness', 'trans-use-custom-bg', 'trans-bg-color', 'trans-use-custom-opacity', 'trans-panel-opacity',
+    'global-border-radius', 'highlight-roundness-apps', 'highlight-roundness-status',
+    'trans-use-custom-bg', 'trans-bg-color', 'trans-use-custom-opacity', 'trans-panel-opacity',
     'trans-use-dynamic-opacity', 'trans-dynamic-behavior', 'trans-dynamic-distance', 'trans-dynamic-anim-target',
     'trans-use-custom-gradient', 'trans-gradient-top-color', 'trans-gradient-top-opacity',
     'trans-gradient-bottom-color', 'trans-gradient-bottom-opacity', 'trans-use-border', 'trans-border-width',
@@ -66,8 +67,10 @@ export class BarStyle {
         };
         for (let step = 1; step <= ROUNDEST; step++)
             classes[`everbar-round-${step}`] = step === radius;
-        for (let step = 0; step <= PILL; step++)
-            classes[`everbar-highlight-${step}`] = step === o.get('highlight-roundness');
+        for (const part of ['apps', 'status']) {
+            for (let step = 0; step <= PILL; step++)
+                classes[`everbar-${part}-${step}`] = step === o.get(`highlight-roundness-${part}`);
+        }
         return classes;
     }
 

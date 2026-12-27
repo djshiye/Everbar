@@ -106,8 +106,8 @@ export function appsPage(ctx) {
     hover.add_row(when(colorRow(ctx, 'highlight-appicon-pressed-background-color', 'Colour while pressed',
         {alpha: true}), 'highlight-appicon-hover'));
     hover.add_row(sensitiveWhen(ctx, spinRow(ctx, 'highlight-appicon-hover-border-radius', 'Corner roundness',
-        {subtitle: 'In pixels, while “Highlight roundness” on the Look page is Automatic'}),
-    ['highlight-roundness'], s => s.get_int('highlight-roundness') < 0));
+        {subtitle: 'In pixels, while “App highlights” on the Look page is Automatic'}),
+    ['highlight-roundness-apps'], s => s.get_int('highlight-roundness-apps') < 0));
     front.add(hover);
 
     const motion = group(result, 'Movement');

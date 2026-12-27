@@ -217,8 +217,8 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
         const set = key => o.isChosen(key);
         const css = [];
         this._state = this._stateNow();
-        // Corners chosen for all highlights are the stylesheet's.
-        if (o.get('highlight-roundness') < 0 && set('highlight-appicon-hover-border-radius'))
+        // Corners chosen on the Look page are the stylesheet's.
+        if (o.get('highlight-roundness-apps') < 0 && set('highlight-appicon-hover-border-radius'))
             css.push(`border-radius: ${o.get('highlight-appicon-hover-border-radius')}px`);
         const hovering = this.hover || this.has_key_focus();
         let color = '';
