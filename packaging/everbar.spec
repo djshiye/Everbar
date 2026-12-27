@@ -91,7 +91,7 @@ test -x %{buildroot}%{_bindir}/everbar-enable
 
 %changelog
 * Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.4-1
-- The highlights on the bar can be square, round or anything between, and the clock's goes with the others
+- The highlights on the bar can be square, round or pills: one setting for the apps, one for the clock and system icons
 
 * Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.3-1
 - The marks under an app follow its windows right away again
