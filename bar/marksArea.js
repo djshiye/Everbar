@@ -43,11 +43,13 @@ export const MarksArea = GObject.registerClass(class EverbarMarks extends St.Dra
         if (windows === this._windows && focused === this._focused && dominant === this._dominant)
             return;
         const first = !this._windows;
-        if (windows !== this._windows || dominant !== this._dominant)
-            this.restyle();     // the colours can depend on both
+        const isOther = windows !== this._windows || dominant !== this._dominant;
         this._windows = windows;
         this._dominant = dominant;
         this.visible = windows > 0;
+        // The colours can depend on both. Only now that they are known: it may be drawn right away.
+        if (isOther)
+            this.restyle();
         if (focused !== this._focused) {
             this._focused = focused;
             if (first || !this._options.get('animate-app-switch')) {

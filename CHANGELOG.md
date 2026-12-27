@@ -3,6 +3,13 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [1.0.3] - 2026-12-27
+
+- The marks under an app show the right number of windows, in the right colour, as soon as a window opens or closes.
+  In 1.0.2 they stayed as they were until you pointed at the app.
+- Minimised windows fly to their app's button, also when the buttons beside it have just come or gone.
+- An app that asked for your attention stops standing out once you have looked at it. Some older apps went on.
+
 ## [1.0.2] - 2026-12-26
 
 - Everbar does less work: when you switch windows, point at apps, open and close windows, and while a window keeps
@@ -45,6 +52,7 @@ eight parts, and each one has its own switch.
 
 **Not tried yet:** a real touchscreen.
 
+[1.0.3]: https://github.com/djshiye/Everbar/releases/tag/v1.0.3
 [1.0.2]: https://github.com/djshiye/Everbar/releases/tag/v1.0.2
 [1.0.1]: https://github.com/djshiye/Everbar/releases/tag/v1.0.1
 [1.0.0]: https://github.com/djshiye/Everbar/releases/tag/v1.0.0
