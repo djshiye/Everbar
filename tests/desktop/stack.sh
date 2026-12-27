@@ -1,6 +1,6 @@
 #!/bin/bash
 # Everbar together with the rest of the Elite stack: Everglass, Spawn and Tray Icons, on two screens at 125 %, with
-# Elite's settings for the four extensions Everbar takes over from. Needs Elite and fedora-glass next to this
+# Elite's settings for Everbar. Needs Elite and fedora-glass next to this
 # folder (or AB_ELITE, AB_GLASS, AB_SPAWN), and Dockerfile.fedora built.
 #
 #   tests/desktop/stack.sh start            two logins, and Everglass applied, as on a PC that just got it
@@ -20,11 +20,10 @@ apply() { desktop sh 'rm -rf ~/glass; cp -r /glass ~/glass; cd ~/glass; PYTHONDO
 case ${1:-} in
 start)
     mkdir -p "$AB_OUT"
-    # Each file says in a comment which part of dconf it is for.
-    for name in dash-to-panel just-perfection deja-window extension-list; do
-        sed -n 's|^# path: /\(.*\)/$|[\1]|p' "$ELITE/modules/$name/defaults.ini"
-        grep -v '^#\|^\[/\]' "$ELITE/modules/$name/defaults.ini"
-    done > "$AB_OUT/settings.ini"
+    # The file says in a comment which part of dconf it is for; its sections are below that.
+    file=$ELITE/modules/everbar/defaults.ini
+    root=$(sed -n 's|^# path: /\(.*\)/$|\1|p' "$file")
+    grep -v '^#' "$file" | sed "s|^\[/\]$|[$root]|; t; s|^\[\(.*\)\]$|[$root/\1]|" > "$AB_OUT/settings.ini"
     desktop start
     desktop sh 'E=~/.local/share/gnome-shell/extensions
         cp -r /spawn "$E/spawn@djshiye.github.io"; cp -r "/elite/vendor/trayicons/trayicons@djshiye.github.io" "$E/"

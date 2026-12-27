@@ -49,11 +49,38 @@
 #panel.everbar .clock-display .clock { border-radius: 8px; }
 
 /* Corner roundness, in the settings' steps of 4 px. */
-#panel.everbar-round-1, #panel.everbar-round-1 .panel-button, #panel.everbar-round-1 .everbar-tile { border-radius: 4px; }
-#panel.everbar-round-2, #panel.everbar-round-2 .panel-button, #panel.everbar-round-2 .everbar-tile { border-radius: 8px; }
-#panel.everbar-round-3, #panel.everbar-round-3 .panel-button, #panel.everbar-round-3 .everbar-tile { border-radius: 12px; }
-#panel.everbar-round-4, #panel.everbar-round-4 .panel-button, #panel.everbar-round-4 .everbar-tile { border-radius: 16px; }
-#panel.everbar-round-5, #panel.everbar-round-5 .panel-button, #panel.everbar-round-5 .everbar-tile { border-radius: 20px; }
+#panel.everbar-round-1, #panel.everbar-round-1 .panel-button, #panel.everbar-round-1 .clock-display .clock,
+#panel.everbar-round-1 .everbar-tile { border-radius: 4px; }
+#panel.everbar-round-2, #panel.everbar-round-2 .panel-button, #panel.everbar-round-2 .clock-display .clock,
+#panel.everbar-round-2 .everbar-tile { border-radius: 8px; }
+#panel.everbar-round-3, #panel.everbar-round-3 .panel-button, #panel.everbar-round-3 .clock-display .clock,
+#panel.everbar-round-3 .everbar-tile { border-radius: 12px; }
+#panel.everbar-round-4, #panel.everbar-round-4 .panel-button, #panel.everbar-round-4 .clock-display .clock,
+#panel.everbar-round-4 .everbar-tile { border-radius: 16px; }
+#panel.everbar-round-5, #panel.everbar-round-5 .panel-button, #panel.everbar-round-5 .clock-display .clock,
+#panel.everbar-round-5 .everbar-tile { border-radius: 20px; }
+/* Corners of their own: the clock with the status icons, and the apps with the menus beside them (#panelLeft),
+ * which go with the bar until somebody chose. */
+#panel.everbar-status-0 .panel-button, #panel.everbar-status-0 .clock-display .clock { border-radius: 0; }
+#panel.everbar-status-1 .panel-button, #panel.everbar-status-1 .clock-display .clock { border-radius: 4px; }
+#panel.everbar-status-2 .panel-button, #panel.everbar-status-2 .clock-display .clock { border-radius: 8px; }
+#panel.everbar-status-3 .panel-button, #panel.everbar-status-3 .clock-display .clock { border-radius: 12px; }
+#panel.everbar-status-4 .panel-button, #panel.everbar-status-4 .clock-display .clock { border-radius: 16px; }
+#panel.everbar-status-5 .panel-button, #panel.everbar-status-5 .clock-display .clock { border-radius: 20px; }
+#panel.everbar-status-6 .panel-button, #panel.everbar-status-6 .clock-display .clock { border-radius: 99px; }
+#panel.everbar #panelLeft .panel-button { border-radius: 8px; }
+#panel.everbar-round-1 #panelLeft .panel-button { border-radius: 4px; }
+#panel.everbar-round-2 #panelLeft .panel-button { border-radius: 8px; }
+#panel.everbar-round-3 #panelLeft .panel-button { border-radius: 12px; }
+#panel.everbar-round-4 #panelLeft .panel-button { border-radius: 16px; }
+#panel.everbar-round-5 #panelLeft .panel-button { border-radius: 20px; }
+#panel.everbar-apps-0 #panelLeft .panel-button, #panel.everbar-apps-0 .everbar-tile { border-radius: 0; }
+#panel.everbar-apps-1 #panelLeft .panel-button, #panel.everbar-apps-1 .everbar-tile { border-radius: 4px; }
+#panel.everbar-apps-2 #panelLeft .panel-button, #panel.everbar-apps-2 .everbar-tile { border-radius: 8px; }
+#panel.everbar-apps-3 #panelLeft .panel-button, #panel.everbar-apps-3 .everbar-tile { border-radius: 12px; }
+#panel.everbar-apps-4 #panelLeft .panel-button, #panel.everbar-apps-4 .everbar-tile { border-radius: 16px; }
+#panel.everbar-apps-5 #panelLeft .panel-button, #panel.everbar-apps-5 .everbar-tile { border-radius: 20px; }
+#panel.everbar-apps-6 #panelLeft .panel-button, #panel.everbar-apps-6 .everbar-tile { border-radius: 99px; }
 
 /* Apps ----------------------------------------------------------------- */
 

@@ -3,6 +3,13 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [1.0.4] - 2026-12-27
+
+- New on the Look page: choose how round the highlights on the bar are, from square to pill. The apps have their own
+  setting, and the clock and system icons have theirs. Both apply at once.
+- The highlights behind the clock and the system icons are pills now. "Automatic" brings the old corners back, and the
+  clock goes with "Corner roundness" then, as the other items do. Before, it always kept the same corners.
+
 ## [1.0.3] - 2026-12-27
 
 - The marks under an app show the right number of windows, in the right colour, as soon as a window opens or closes.

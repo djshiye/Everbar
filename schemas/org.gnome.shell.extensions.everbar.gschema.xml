@@ -166,6 +166,18 @@
       <range min="0" max="5"/>
       <summary>How round the bar and its items are, in steps of 4 px</summary>
     </key>
+    <key name="highlight-roundness-apps" type="i">
+      <default>-1</default>
+      <range min="-1" max="6"/>
+      <summary>How round the highlights behind the apps are, in steps of 4 px</summary>
+      <description>And behind the menus at the start of the bar. 6 is fully round. -1 leaves it to the bar's own corners and the theme.</description>
+    </key>
+    <key name="highlight-roundness-status" type="i">
+      <default>6</default>
+      <range min="-1" max="6"/>
+      <summary>How round the highlights behind the clock and the status icons are, in steps of 4 px</summary>
+      <description>6 is fully round. -1 leaves it to the bar's own corners and the theme.</description>
+    </key>
     <key name="trans-use-custom-bg" type="b">
       <default>false</default>
       <summary>Use a background colour of your own</summary>
