@@ -24,6 +24,19 @@ export const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LE
 // a little, down to the icon alone.
 const LEAST_TITLE = 26;
 
+// Windows that ask for attention and have been in front since. Some X11 apps go on asking until they are used.
+const answered = new WeakSet();
+
+function isWaiting(window, focus) {
+    if (!window.demands_attention && !window.urgent) {
+        answered.delete(window);
+        return false;
+    }
+    if (window === focus)
+        answered.add(window);
+    return !answered.has(window);
+}
+
 function setMargins(actor, side, end, scale) {
     side = Math.round(side * scale);
     end = Math.round(end * scale);
@@ -261,13 +274,6 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
     setWindows(windows) {
         this.windows = windows;
         this.setClass('running', windows.length > 0);
-        const urgent = windows.some(w => (w.demands_attention || w.urgent) && w !== this.view.bar.apps.focusWindow);
-        if (urgent && !this.urgent) {
-            this.view.hiding?.notified();
-            this.wiggle();
-        }
-        this.urgent = urgent;
-        this._showUrgent();
         this.updateFocus();
         this.taskbar.queueIconPlaces();
     }
@@ -282,12 +288,23 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
         this._showUrgent();
     }
 
+    _updateUrgent(focus) {
+        const urgent = this.windows.filter(w => isWaiting(w, focus)).length > 0;
+        if (urgent && !this.urgent) {
+            this.view.hiding?.notified();
+            this.wiggle();
+        }
+        this.urgent = urgent;
+        this._showUrgent();
+    }
+
     _showUrgent() {
         this.setClass('urgent', this.urgent || this._asking);
     }
 
     updateFocus() {
         const focus = this.view.bar.apps.focusWindow;
+        this._updateUrgent(focus);
         const focused = !this.launcher && (this.window
             ? this.windows.includes(focus)
             : this.windows.length > 0 && this.view.bar.apps.focusedApp === this.app &&
@@ -340,7 +357,12 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
             });
         }
         a.value = from;
-        a.ease(to, {duration: GROW_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onStopped: done});
+        a.ease(to, {duration: GROW_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onStopped: () => {
+            const {taskbar} = this;
+            done?.();
+            // The buttons after this one have moved.
+            taskbar.queueIconPlaces();
+        }});
     }
 
     appear() {

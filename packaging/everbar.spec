@@ -90,6 +90,9 @@ test -x %{buildroot}%{_bindir}/everbar-enable
 %{_licensedir}/%{name}
 
 %changelog
+* Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.3-1
+- The marks under an app follow its windows right away again
+
 * Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.2-1
 - Less work for everything on the bar, and a faster start
 

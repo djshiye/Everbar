@@ -51,7 +51,7 @@ its own tests, has extra settings and functions; code that relies on one of them
 
 | Check | Screens | What it is about |
 |---|---|---|
-| `clicks`, `keys`, `numbers`, `dragging`, `pinning`, `titles`, `previews`, `previews-more`, `hiding`, `hiding-more`, `edges`, `looks`, `guests`, `reported` | any | what a person does with the bar, and how it looks |
+| `clicks`, `keys`, `numbers`, `dragging`, `pinning`, `titles`, `previews`, `previews-more`, `hiding`, `hiding-more`, `edges`, `looks`, `guests`, `updates`, `reported` | any | what a person does with the bar, and how it looks |
 | `screens`, `other-screen`, `memory-screens`, `two-screens`, `reported` | `AB_SCREENS="1920x1080 1280x720"` | a bar on each screen, windows and menus on the right one, the main bar moved, GNOME's own bar kept, bars on different edges |
 | `scale-125` | two, `AB_SCALE=1.25` | every edge, menus, previews, hiding and switching off at 125 % |
 | `neighbours` | any | settings that stay for the session, and word to other extensions when the bar comes or goes |

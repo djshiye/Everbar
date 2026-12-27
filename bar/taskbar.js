@@ -269,6 +269,7 @@ export const Taskbar = GObject.registerClass(class EverbarTaskbar extends St.Wid
         if (!this.mapped)
             return;
         const own = this.view.screen.index;
+        this._box.get_allocation_box();     // has GNOME lay the buttons out first, if one came or went
         for (const b of this.buttons) {
             if (!b.windows.length)
                 continue;
