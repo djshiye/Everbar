@@ -8,6 +8,7 @@ newest first.
 - New on the Look page: "Highlight roundness", from square to pill, for the highlights behind the clock, the system
   icons and the apps. It applies at once.
 - The clock's highlight goes with "Corner roundness", as the other items on the bar do. It always kept the same corners.
+- Everbar does less work while you move a window, and makes the extension menu only when you first open it.
 
 ## [1.0.3] - 2026-12-27
 
