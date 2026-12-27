@@ -72,7 +72,13 @@ export const MenuButton = GObject.registerClass(class EverbarExtensionsButton ex
         this._refresh = this._scope.beforeRedraw(() => this._update());
 
         this.add_child(new St.Icon({icon_name: 'application-x-addon-symbolic', style_class: 'system-status-icon'}));
-        this._build();
+        // Until somebody opens it there is no menu, only the button. GNOME doesn't open an empty one, so it is filled
+        // right before.
+        this.menu.open = (...args) => {
+            delete this.menu.open;
+            this._build();
+            return this.menu.open(...args);
+        };
 
         this.menu.connect('open-state-changed', (_menu, isOpen) => isOpen ? this._opened() : this._closed());
         // Before GNOME's own handling of keys in a menu.

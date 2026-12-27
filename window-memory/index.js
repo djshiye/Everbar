@@ -4,6 +4,7 @@
 // A window's place is read a moment after it last changed, and right before it closes if that moment hasn't passed.
 // Where GNOME puts windows because a screen was unplugged is never written down: such a window is "away", and goes
 // home when its screen is back, unless a person moves it in the meantime.
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -156,7 +157,8 @@ export class WindowMemory {
             goal: -1,               // and the number of that screen
             isOpen: false,
             isAway: false,
-            reading: 0,
+            reading: 0,             // the timer that waits until it stays as it is
+            changedAt: 0,
             timers: [],
             isUnseen: false,        // what it draws is see-through for now
         };
@@ -253,8 +255,20 @@ export class WindowMemory {
     _changed(known) {
         if (!known.isOpen || known.isAway || this._screensTimers.length)
             return;
-        this._scope.cancel(known.reading);
-        known.reading = this._scope.timeout(READ_DELAY, () => this._read(known));
+        // This comes for every step of a window that is dragged, so one timer waits for all of them.
+        known.changedAt = GLib.get_monotonic_time();
+        if (!known.reading)
+            this._readIn(READ_DELAY, known);
+    }
+
+    _readIn(ms, known) {
+        known.reading = this._scope.timeout(ms, () => {
+            const left = READ_DELAY - (GLib.get_monotonic_time() - known.changedAt) / 1000;
+            if (left > 1)
+                this._readIn(Math.ceil(left), known);
+            else
+                this._read(known);
+        });
     }
 
     /** Reads where a window is. It is written down unless the places are locked; with `isWanted`, then too. */

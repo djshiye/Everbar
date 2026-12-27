@@ -19,10 +19,15 @@ export class DesktopTweaks {
     enable() {
         const hasBar = this._host.runs('bar');
         this._applied = new Map();
-        for (const tweak of TWEAKS.filter(t => !(t.barHasIt && hasBar))) {
+        const tweaks = TWEAKS.filter(t => !(t.barHasIt && hasBar));
+        for (const tweak of tweaks)
             this._apply(tweak);
-            this._settings.connectObject(...tweak.keys.flatMap(k => [`changed::${k}`, () => this._apply(tweak)]), this);
-        }
+        this._settings.connectObject('changed', (_s, key) => {
+            for (const tweak of tweaks) {
+                if (tweak.keys.includes(key))
+                    this._apply(tweak);
+            }
+        }, this);
     }
 
     disable() {

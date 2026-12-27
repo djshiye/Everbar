@@ -9,6 +9,7 @@ newest first.
   setting, and the clock and system icons have theirs. Both apply at once.
 - The highlights behind the clock and the system icons are pills now. "Automatic" brings the old corners back, and the
   clock goes with "Corner roundness" then, as the other items do. Before, it always kept the same corners.
+- Everbar does less work while you move a window, and makes the extension menu only when you first open it.
 
 ## [1.0.3] - 2026-12-27
 
