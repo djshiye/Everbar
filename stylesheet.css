@@ -223,6 +223,10 @@
 .everbar-softer .osd-window { border-radius: 14px; padding: 12px 18px; }
 .everbar-softer .tile-preview { border-radius: 8px; border-width: 1px; }
 
+/* A menu above a bar at the bottom: without GNOME's wide margin, which keeps menus off the bottom of the screen and
+ * would be a gap here that the system menu doesn't have. */
+.popup-menu-boxpointer.panel-menu.everbar-above { margin-bottom: 0; }
+
 /* Extension menu ------------------------------------------------------- */
 
 .everbar-extensions .popup-menu-content { width: 25em; padding: 8px; }

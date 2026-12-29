@@ -3,6 +3,12 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [1.0.5] - 2026-12-29
+
+- With the bar at the bottom, the calendar, the extension menu and the menus of other extensions open as close to it as
+  the system menu does. GNOME left a wide gap below them, meant for menus that hang from the top.
+- A tall menu keeps the same small distance from the top of the screen.
+
 ## [1.0.4] - 2026-12-27
 
 - New on the Look page: choose how round the highlights on the bar are, from square to pill. The apps have their own
@@ -60,6 +66,8 @@ eight parts, and each one has its own switch.
 
 **Not tried yet:** a real touchscreen.
 
+[1.0.5]: https://github.com/djshiye/Everbar/releases/tag/v1.0.5
+[1.0.4]: https://github.com/djshiye/Everbar/releases/tag/v1.0.4
 [1.0.3]: https://github.com/djshiye/Everbar/releases/tag/v1.0.3
 [1.0.2]: https://github.com/djshiye/Everbar/releases/tag/v1.0.2
 [1.0.1]: https://github.com/djshiye/Everbar/releases/tag/v1.0.1

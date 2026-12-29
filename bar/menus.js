@@ -150,7 +150,7 @@ class OwnMenu {
     constructor(view, source, fill) {
         const {bar} = view;
         this.menu = new PopupMenu.PopupMenu(source, 0.5, SIDES[view.edge]);
-        this.menu.actor.add_style_class_name('panel-menu everbar-menu');
+        this.menu.actor.add_style_class_name(`panel-menu everbar-menu${view.edge === 'BOTTOM' ? ' everbar-above' : ''}`);
         this.menu.actor.hide();
         Main.uiGroup.add_child(this.menu.actor);
         this._manager = new PopupMenu.PopupMenuManager(view.panel);

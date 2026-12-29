@@ -26,13 +26,25 @@ import {WindowWatch} from './windows.js';
 
 const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
 
+const ABOVE = 'everbar-above';
+
+/** GNOME keeps a menu off the bottom of the screen with a wide margin, which would be a gap above a bar there. */
+function markAbove(box, {edge}) {
+    if (edge === 'BOTTOM')
+        box.add_style_class_name(ABOVE);
+    else
+        box.remove_style_class_name(ABOVE);
+}
+
 /** GNOME makes the clock's and system menu as high as the main screen allows. This one may be smaller. */
-function fitMenu({actor}, view) {
+function fitMenu({actor, _boxPointer: box}, view) {
     if (!/^max-height: \d+px;$/.test(actor.style ?? ''))
         return;
     const {height} = Main.layoutManager.getWorkAreaForMonitor(view.screen.index);
     const besideBar = view.monitor.height - (view.vertical ? 0 : view.panelBox.height);
-    const room = Math.min(height, besideBar) - actor.margin_top - actor.margin_bottom;
+    // Above a bar, a tall menu stays as far from the top of the screen as it is from the bar.
+    const top = view.edge === 'BOTTOM' ? box?.get_theme_node().get_length('-arrow-rise') ?? 0 : 0;
+    const room = Math.min(height, besideBar) - actor.margin_top - actor.margin_bottom - top;
     actor.style = `max-height: ${Math.floor(room / view.scale)}px;`;
 }
 
@@ -96,6 +108,7 @@ export class Bar {
         this.windows?.destroy();
         this.scope?.dispose();
         for (const [menu, side] of this._sides ?? []) {
+            menu._boxPointer?.remove_style_class_name(ABOVE);
             if (menu._boxPointer?.get_stage())
                 menu._boxPointer.updateArrowSide(side);
         }
@@ -237,12 +250,17 @@ export class Bar {
             if (view && !this.isOpen) {
                 view.hiding.revealAndHold(0, true);
                 const box = this._boxPointer;
-                if (box && box._userArrowSide !== SIDES[view.edge]) {
+                if (box) {
                     if (!bar._sides.has(this)) {
                         bar._sides.set(this, box._userArrowSide);
-                        bar.scope.connect(this, 'destroy', () => bar._sides?.delete(this));
+                        bar.scope.connect(this, 'destroy', () => {
+                            bar._sides?.delete(this);
+                            bar.scope.release(this);
+                        });
                     }
-                    box.updateArrowSide(SIDES[view.edge]);
+                    if (box._userArrowSide !== SIDES[view.edge])
+                        box.updateArrowSide(SIDES[view.edge]);
+                    markAbove(box, view);
                 }
             }
             const changed = original.apply(this, args);
