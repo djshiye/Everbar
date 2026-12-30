@@ -90,6 +90,9 @@ test -x %{buildroot}%{_bindir}/everbar-enable
 %{_licensedir}/%{name}
 
 %changelog
+* Tue Dec 29 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.5-1
+- The calendar and other menus open as close to a bar at the bottom as the system menu does
+
 * Sun Dec 27 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.4-1
 - The highlights on the bar can be square, round or pills: one setting for the apps, one for the clock and system icons
 

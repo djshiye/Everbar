@@ -32,16 +32,21 @@ t.checks(async check => {
         check(`${edge}: everything is on the bar`, items.filter(b => apart(b, bar) || !inside(b)), []);
         const clock = panel.statusArea.dateMenu, system = panel.statusArea.quickSettings;
         check(`${edge}: the clock isn't on the system icons`, apart(t.box(clock.container), t.box(system.container)));
+        const gap = ([x, y, w, h]) => Math.round({TOP: y - size, BOTTOM: H - size - y - h, LEFT: x - size, RIGHT: W - size - x - w}[edge]);
+        const gaps = {};
         for (const [name, button] of [['clock', clock], ['system', system]]) {
             button.menu.open();
             await t.wait(400);
             const box = t.box(button.menu.box);
             check(`${edge}: the ${name} menu`, [inside(box), apart(box, bar)], [true, true]);
+            gaps[name] = gap(name === 'system' ? t.box(button.menu._grid.get_parent()) : box);
             button.menu.close();
             await t.until(() => !Main.modalCount);
         }
         await t.click(t.app('One'), 3);
         await t.wait(400);
+        gaps.app = gap(t.box(t.app('One')._menu._menu.box));
+        check(`${edge}: every menu is as far from the bar`, [gaps.clock, gaps.app], [gaps.system, gaps.system]);
         const menu = t.box(t.app('One')._menu.actor);
         check(`${edge}: the app menu`, [inside(menu), apart(menu, bar)], [true, true]);
         await t.keys('Escape');
