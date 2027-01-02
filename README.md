@@ -42,7 +42,7 @@ people use other extensions for: snapping, keeping awake, a system monitor and d
   <tr><td><strong>System monitor</strong></td><td>Processor, memory, temperature and network on the bar, with graphs when you click. Off until you turn it on.</td></tr>
   <tr><td><strong>Desktop icons</strong></td><td>The files in your Desktop folder, on the desktop: drag, rename, copy and paste, sort. Deleting moves a file to the trash. Off until you turn it on.</td></tr>
   <tr><td><strong>Eight parts, eight switches</strong></td><td>Each part turns on and off by itself, on the Desktop and More pages of the settings. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
-  <tr><td><strong>Good company</strong></td><td>Made to sit with <a href="https://github.com/djshiye/fedora-glass">Everglass</a> (the glass look), <a href="https://github.com/djshiye/spawn">Spawn</a> (the app menu) and <a href="https://github.com/djshiye/trayicons">Tray Icons</a>. It is part of <a href="https://github.com/djshiye/Elite">Elite</a>.</td></tr>
+  <tr><td><strong>Good company</strong></td><td>Made to sit with <a href="https://github.com/djshiye/everglass">Everglass</a> (the glass look), <a href="https://github.com/djshiye/spawn">Spawn</a> (the app menu) and <a href="https://github.com/djshiye/trayicons">Tray Icons</a>. It is part of <a href="https://github.com/djshiye/Elite">Elite</a>.</td></tr>
   <tr><td><strong>Private</strong></td><td>Everbar doesn't use the network. Window memory keeps app names and where their windows were. It never keeps a window's title, except one you make a rule for.</td></tr>
 </table>
 

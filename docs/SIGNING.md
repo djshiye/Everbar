@@ -103,9 +103,9 @@ Not protected:
   both were changed on GitHub, a new install that follows them would trust the wrong key; PCs that
   already have Everbar would not.
 
-## Same key as Fedora Glass
+## Same key as Everglass
 
-Everbar is signed with the same key as Fedora Glass. If `fedora-glass-sign` is already set up on
+Everbar is signed with the same key as Everglass. If Everglass's `fedora-glass-sign` is already set up on
 your PC, `everbar-sign setup` finds the same key and nothing else is needed: the two signers keep
 separate settings (`~/.config/fedora-glass-signing` and `~/.config/everbar-signing`) and separate
 timers, and each one only looks at its own repository.
