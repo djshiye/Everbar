@@ -23,21 +23,16 @@ export class Hotkeys {
         this.scope = new Scope();
         this._own = [];
         this._labels = [];
-        this.options.watch(this.scope, ['hot-keys', 'shortcut-num-keys', 'hotkey-prefix-text'],
+        this.options.watch(this.scope, ['hot-keys', 'shortcut-num-keys', 'hotkey-prefix-text', 'intellihide'],
             this.scope.beforeRedraw(() => this._setUp()));
-        this.options.watch(this.scope, ['hotkeys-overlay-combo'], () => this._updateOverlay());
-        this._add('intellihide-key-toggle', () => bar.views.forEach(v => v.hiding.toggle()), false);
-        this._add('shortcut', () => this._flash(this.options.get('shortcut-timeout'), true), false);
+        this.options.watch(this.scope, ['hotkeys-overlay-combo', 'shortcut-overlay-on-secondary'], () => this._updateOverlay());
         // Some thirty shortcuts: not while the bar is being made.
         this.scope.timeout(0, () => this._setUp());
     }
 
-    _add(name, handler, numbered = true) {
+    _add(name, handler) {
         Main.wm.addKeybinding(name, this.options.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, handler);
-        if (numbered)
-            this._own.push(name);
-        else
-            this.scope.add(() => Main.wm.removeKeybinding(name));
+        this._own.push(name);
     }
 
     // GNOME has Super+1...9 for its dash. They are taken over while the bar uses them, and given back.
@@ -58,12 +53,16 @@ export class Hotkeys {
         }
     }
 
+    // Only the keys that do something now: the others are free for somebody else.
     _setUp() {
         this._clear();
+        if (this.options.get('intellihide'))
+            this._add('intellihide-key-toggle', () => this.bar.views.forEach(v => v.hiding.toggle()));
         if (!this.options.get('hot-keys')) {
             this._setGnomeKeys(true);
             return;
         }
+        this._add('shortcut', () => this._flash(this.options.get('shortcut-timeout')));
         // With Super+Alt, Super+1...9 stay GNOME's.
         const prefix = this.options.get('hotkey-prefix-text');
         this._setGnomeKeys(prefix !== 'Super');
@@ -103,8 +102,7 @@ export class Hotkeys {
     /** The taskbar the numbers mean: the one where the person is, when each shows its own windows. */
     get _view() {
         const {views, primary, apps} = this.bar;
-        const here = apps.ownScreenOnly(views.length) || !this.options.get('show-favorites-all-monitors')
-            ? views.find(v => v.screen.index === global.display.get_current_monitor()) : null;
+        const here = views.find(v => v.screen.index === global.display.get_current_monitor());
         return here && apps.ownScreenOnly(views.length) ? here : primary;
     }
 
@@ -136,15 +134,18 @@ export class Hotkeys {
             return;
         }
         const task = taskbar.taskOf(button);
+        if (modifiers & CONTROL_MASK) {
+            bar.actions.launch(task, {newWindow: true});
+            return;
+        }
         if (buttons.length > 1 && !modifiers) {
             bar.actions.run({...task, window: null}, 'CYCLE');
             return;
         }
         const action = this.options.get(modifiers & SHIFT_MASK ? 'shift-click-action' : 'click-action');
-        if (modifiers & CONTROL_MASK)
-            bar.actions.launch(task, {newWindow: true});
-        else
-            bar.actions.run(task, action, {forced: (modifiers & SHIFT_MASK) !== 0});
+        // Previews wait for a pointer that leaves them. The keys go through the windows instead.
+        bar.actions.run(task, action === 'TOGGLE-SHOWPREVIEW' ? 'TOGGLE-CYCLE' : action,
+            {forced: (modifiers & SHIFT_MASK) !== 0});
     }
 
     // The windows come up; pressing the number again goes to the next, and letting go of the keys opens it.
@@ -178,14 +179,17 @@ export class Hotkeys {
 
     // ---- the numbers on the icons -----------------------------------------
 
+    get _always() {
+        return this.options.get('hot-keys') && this.options.get('hotkeys-overlay-combo') === 'ALWAYS';
+    }
+
     _updateOverlay() {
         this._hideNumbers();
-        if (this.options.get('hot-keys') && this.options.get('hotkeys-overlay-combo') === 'ALWAYS')
+        if (this._always)
             this._showNumbers();
     }
 
-    _flash(ms, reveal = false) {
-        const always = this.options.get('hotkeys-overlay-combo') === 'ALWAYS';
+    _flash(ms) {
         this._showNumbers();
         const views = this._shownOn();
         for (const v of views)
@@ -193,12 +197,11 @@ export class Hotkeys {
         this._hideLater = this.scope.cancel(this._hideLater);
         this._hideLater = this.scope.timeout(ms, () => {
             this._hideLater = 0;
-            if (!always)
+            if (!this._always)
                 this._hideNumbers();
             for (const v of views.filter(x => this.bar.views.includes(x)))
                 v.hiding.release(1);
         });
-        return reveal;
     }
 
     _shownOn() {
@@ -209,7 +212,8 @@ export class Hotkeys {
         this._hideNumbers();
         const acting = this._view;
         const own = this.bar.apps.ownScreenOnly(this.bar.views.length);
-        for (const view of this._shownOn()) {
+        // Each bar with its own windows has its own numbers, and nobody tells when the person goes from one to the other.
+        for (const view of own && this._always ? this.bar.views : this._shownOn()) {
             // The numbers are those of the bar the keys work on: the same app has the same number everywhere.
             const mine = this._numbered(view);
             const numbers = own || view === acting ? mine : this._numbered(acting);
@@ -236,7 +240,7 @@ export class Hotkeys {
 
     /** The buttons of a taskbar changed: so do the numbers, if they are up. */
     refresh() {
-        if (this._labels.length)
+        if (this._labels.length || this._always)
             this._showNumbers();
     }
 

@@ -211,7 +211,7 @@ function appsGroup(ctx, result) {
 /** The page, with show(name) to fold out what is set for an app or a rule. */
 export function windowsPage(ctx) {
     const {settings} = ctx;
-    const result = page('What comes back', 'preferences-system-windows-symbolic', 'windows');
+    const result = page('Window memory', 'preferences-system-windows-symbolic', 'windows');
     const row = (key, subtitle) => switchRow(ctx, key, TITLES[key], subtitle);
     listenForAnswers(ctx);
 
@@ -251,7 +251,7 @@ export function windowsPage(ctx) {
     where.add(switchRow(ctx, 'show-in-quick-settings', 'In Quick Settings', 'A switch to pause it, and a button to put all windows back'));
 
     const rows = appsGroup(ctx, result);
-    const shown = subpage('What comes back', result);
+    const shown = subpage('Window memory', result);
     shown.showRule = name => {
         const row = rows.get(name);
         if (!row)

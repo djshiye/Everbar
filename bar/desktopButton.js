@@ -6,6 +6,8 @@ import St from 'gi://St';
 
 import {Scope} from '../shared/scope.js';
 import * as Color from './color.js';
+import {rectOf} from './layout.js';
+import {barMenu, giveMenu} from './menus.js';
 
 export const DesktopButton = GObject.registerClass(class EverbarDesktop extends St.Button {
     _init(view) {
@@ -19,11 +21,15 @@ export const DesktopButton = GObject.registerClass(class EverbarDesktop extends 
         this.set_child(this._line);
         this.connect('clicked', () => {
             this._endPeek();
+            view.bar.previews.close(true);
             view.bar.actions.toggleDesktop();
         });
+        // It has no menu of its own: the bar's is there instead of nothing.
+        giveMenu(this, () => barMenu(view, this));
         this.connect('notify::hover', () => this._onHover());
         this.connect('destroy', () => {
             this._endPeek();
+            view.bar.previews.hideTooltip(this);
             this.scope.dispose();
         });
         view.options.watch(this.scope, ['showdesktop-button-width', 'desktop-line-use-custom-color',
@@ -45,9 +51,15 @@ export const DesktopButton = GObject.registerClass(class EverbarDesktop extends 
         this._line.style = color ? `background-color: ${color};` : null;
     }
 
+    /** Where its name tag and its menu go. */
+    get iconRect() {
+        return rectOf(this);
+    }
+
     // Resting on the button shows the desktop until the pointer leaves.
     _onHover() {
-        const {options: o} = this.view;
+        const {options: o, bar} = this.view;
+        bar.previews.hoverTooltip(this, bar.actions.desktopShown ? _('Restore Windows') : _('Show Desktop'));
         this._wait = this.scope.cancel(this._wait);
         if (!this.hover) {
             this._endPeek();

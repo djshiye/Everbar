@@ -6,6 +6,7 @@ import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension
 import {HotCorner} from 'resource:///org/gnome/shell/ui/layout.js';
 import {LookingGlass} from 'resource:///org/gnome/shell/ui/lookingGlass.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Scope} from '../shared/scope.js';
@@ -17,11 +18,13 @@ import {DesktopIcons} from './desktopIcons.js';
 import {FileDrag} from './fileDrag.js';
 import {Hotkeys} from './hotkeys.js';
 import {forgetIconColors} from './iconColor.js';
+import {MirrorButton, mirrorAt} from './mirror.js';
 import {Options} from './options.js';
 import {Overview} from './overview.js';
 import {BarPanel} from './panel.js';
 import {Previews} from './previews.js';
 import {primaryScreen, readScreens} from '../shared/screens.js';
+import {keepTitleStyle} from './titleStyle.js';
 import {WindowWatch} from './windows.js';
 
 const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
@@ -58,6 +61,7 @@ export class Bar {
     }
 
     enable() {
+        keepTitleStyle(this._settings);
         this.options = new Options(this._settings);
         this.scope = new Scope();
         this.views = [];
@@ -85,9 +89,7 @@ export class Bar {
         this.scope.connect(St.ThemeContext.get_for_stage(global.stage), 'notify::scale-factor', rebuild);
         this.scope.connect(St.TextureCache.get_default(), 'icon-theme-changed', forgetIconColors);
         this.options.watch(this.scope, REBUILD_KEYS, rebuild);
-        this.options.watch(this.scope, ['stockgs-panelbtn-click-only'], () => this._setMenuSwitching());
         this.options.watch(this.scope, ['stockgs-force-hotcorner'], () => Main.layoutManager._updateHotCorners());
-        this._setMenuSwitching();
     }
 
     disable() {
@@ -95,7 +97,6 @@ export class Bar {
         this.previews?.close(true);
         for (const menu of [...this.openMenus ?? []])
             menu.destroy();
-        this._setMenuSwitching(false);
         this._inject?.clear();
         this._takeDown();
         this._published?.destroy();
@@ -107,11 +108,8 @@ export class Bar {
         this.apps?.destroy();
         this.windows?.destroy();
         this.scope?.dispose();
-        for (const [menu, side] of this._sides ?? []) {
-            menu._boxPointer?.remove_style_class_name(ABOVE);
-            if (menu._boxPointer?.get_stage())
-                menu._boxPointer.updateArrowSide(side);
-        }
+        for (const menu of [...this._sides?.keys() ?? []])
+            this._giveSideBack(menu);
         this._sides = null;
         // Minimised windows no longer fly to a bar that is gone.
         for (const actor of global.get_window_actors())
@@ -120,6 +118,18 @@ export class Bar {
         forgetIconColors();
         Main.layoutManager._updateHotCorners();
         Main.layoutManager._queueUpdateRegions();
+    }
+
+    /** A menu that opened from one of the bars opens as GNOME has it again. */
+    _giveSideBack(menu) {
+        const side = this._sides.get(menu), box = menu._boxPointer;
+        if (side === undefined)
+            return;
+        this._sides.delete(menu);
+        this.scope.release(menu);
+        box?.remove_style_class_name(ABOVE);
+        if (box?.get_stage())
+            box.updateArrowSide(side);
     }
 
     // ---- the bars ---------------------------------------------------------
@@ -134,7 +144,7 @@ export class Bar {
         const screens = readScreens();
         if (!screens.length)
             return;     // no screen right now; monitors-changed comes when there is
-        const first = primaryScreen(screens, options.get('primary-monitor'));
+        const first = this.mainScreen = primaryScreen(screens, options.get('primary-monitor'));
         const main = !options.get('stockgs-keep-top-panel');
         for (const screen of screens) {
             const primary = screen === first;
@@ -174,15 +184,6 @@ export class Bar {
     placed() {
         this.overview?.update();
         this.desktopIcons?.update(this.views);
-        for (const view of this.views) {
-            for (const mirror of Object.values(view.mirrors ?? {}))
-                mirror.fit();
-        }
-    }
-
-    /** Whether GNOME's own bar stands at the side. */
-    get mainStands() {
-        return this.views?.find(v => v.main)?.vertical ?? false;
     }
 
     emitChanged() {
@@ -262,6 +263,8 @@ export class Bar {
                         box.updateArrowSide(SIDES[view.edge]);
                     markAbove(box, view);
                 }
+            } else if (!this.isOpen) {
+                bar._giveSideBack(this);    // from GNOME's own bar, where that stays at the top
             }
             const changed = original.apply(this, args);
             if (view && changed !== false)
@@ -275,17 +278,21 @@ export class Bar {
             view?.hiding.menuChanged();
             return changed;
         });
-    }
-
-    // With a menu open, GNOME opens the next one as soon as the pointer is on its button. Some people want to click.
-    _setMenuSwitching(on = this.options?.get('stockgs-panelbtn-click-only')) {
-        const manager = Main.panel.menuManager;
-        if (on && !this._hoverChange) {
-            this._hoverChange = manager._changeMenu;
-            manager._changeMenu = () => {};
-        } else if (!on && this._hoverChange) {
-            delete manager._changeMenu;
-            this._hoverChange = null;
-        }
+        const manager = PopupMenu.PopupMenuManager.prototype;
+        // With a menu open, GNOME opens the next one as soon as the pointer is on its button. Some people want to click.
+        inject.overrideMethod(manager, '_checkHoveredMenu', original => function (...args) {
+            if (this !== Main.panel.menuManager || !bar.options.get('stockgs-panelbtn-click-only'))
+                original.apply(this, args);
+        });
+        // GNOME knows a menu by its one button. The clock and system menu have one on every other screen's bar too.
+        inject.overrideMethod(manager, '_findMenuForSource', original => function (source) {
+            const mirror = this === Main.panel.menuManager ? mirrorAt(source) : null;
+            return mirror ? mirror.claimMenu() : original.call(this, source);
+        });
+        // Left and right in such a menu go to the button next to the one it came from.
+        inject.overrideMethod(PanelMenu.Button.prototype, '_onMenuKeyPress', original => function () {
+            const from = this.menu?.sourceActor;
+            return from !== this && from instanceof MirrorButton ? from.goOn(this._keyController) : original.call(this);
+        });
     }
 }

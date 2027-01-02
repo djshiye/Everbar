@@ -9,6 +9,7 @@ import {readValue, resetValue, valueChanged, writeValue} from '../../prefs/barVa
 const PLAIN = {
     'panel-positions': '{}', 'panel-position': 'BOTTOM', 'panel-sizes': '{}', 'panel-size': 48,
     'panel-lengths': '{}', 'panel-anchors': '{}', 'panel-element-positions': '{}', 'primary-monitor': '',
+    'panel-element-positions-monitors-sync': true,
 };
 const screens = [{id: 'A', index: 0, primary: true}, {id: 'B', index: 1}];
 
@@ -20,7 +21,8 @@ function context(system = {}) {
         screens, scope: null, set,
         settings: {
             get_value: key => ({unpack: () => get(key)}), get_default_value: key => ({unpack: () => usual[key]}),
-            get_string: get, get_int: get, set_string: write, set_int: write, reset: key => delete set[key],
+            get_string: get, get_int: get, get_boolean: get, set_string: write, set_int: write,
+            reset: key => delete set[key],
         },
     };
 }
@@ -51,3 +53,15 @@ for (const [name, system, size, edge] of [
         assert.equal(valueChanged(ctx, 'size'), false);
     });
 }
+
+test('the things on the bar: every screen shows the main one’s while the layout is the same everywhere', () => {
+    const ctx = context({'panel-element-positions-monitors-sync': false});
+    const first = screen => readValue(ctx, 'elements', screen)[0].element;
+    writeValue(ctx, 'elements', [{element: 'dateMenu'}], screens[0]);
+    writeValue(ctx, 'elements', [{element: 'taskbar'}], screens[1]);
+    assert.deepEqual(screens.map(first), ['dateMenu', 'taskbar']);
+    ctx.set['panel-element-positions-monitors-sync'] = true;
+    assert.deepEqual(screens.map(first), ['dateMenu', 'dateMenu']);
+    ctx.set['primary-monitor'] = 'B';
+    assert.deepEqual(screens.map(first), ['taskbar', 'taskbar']);
+});

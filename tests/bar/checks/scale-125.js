@@ -58,6 +58,9 @@ t.checks(async check => {
         const qs = panel.statusArea.quickSettings;
         check(`125% ${edge}: clock and quickSettings do not overlap`,
             apart(t.box(clock.container), t.box(qs.container)), true);
+        const {text, clutter_text: written} = clock._clockDisplay;
+        check(`125% ${edge}: the time is as large and whole as on a screen that isn't scaled`,
+            [/\d[:∶]\d/.test(text), written.use_markup], [true, false]);
 
         for (const [label, btn] of [['clock', clock], ['system', qs]]) {
             btn.menu.open({animate: false});

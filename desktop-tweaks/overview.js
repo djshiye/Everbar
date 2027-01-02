@@ -8,7 +8,7 @@ import {ListSearchResults} from 'resource:///org/gnome/shell/ui/search.js';
 import {WindowPreview} from 'resource:///org/gnome/shell/ui/windowPreview.js';
 import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspace.js';
 import {ThumbnailState, ThumbnailsBox, WorkspaceThumbnail} from 'resource:///org/gnome/shell/ui/workspaceThumbnail.js';
-import {FitMode, WorkspacesView} from 'resource:///org/gnome/shell/ui/workspacesView.js';
+import {FitMode, WorkspacesDisplay, WorkspacesView} from 'resource:///org/gnome/shell/ui/workspacesView.js';
 
 const controls = () => Main.overview._overview.controls;
 const relayout = () => controls().layout_manager.layout_changed();
@@ -94,6 +94,17 @@ function setSpacing(tweak) {
                 result.y1 -= own || spacing;
             return result;
         });
+    if (!inAppGrid) {
+        // GNOME would go on drawing them, in a height of 0 that it divides by. It hides them like this for a search.
+        const {_stateAdjustment: state, _workspacesDisplay: display, _searchController: search} = controls();
+        const update = () => display.setPrimaryWorkspaceVisible(!search.searchActive);
+        tweak.add(update);
+        tweak.replace(WorkspacesDisplay.prototype, 'setPrimaryWorkspaceVisible', original => function (isWanted) {
+            original.call(this, isWanted && state.value !== ControlsState.APP_GRID);
+        });
+        tweak.connect(state, 'notify::value', update);
+        update();
+    }
     relayout();
 }
 

@@ -5,20 +5,20 @@ import Gdk from 'gi://Gdk';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
-import {readValue, resetValue, shownScreen, valueChanged, writeValue} from './barValues.js';
-import {moved, primaryScreen} from '../shared/model.js';
-import {actionRow, iconButton, label, resetButton, switchRow} from './rows.js';
+import {readValue, resetValue, sameLayout, valueChanged, writeValue} from './barValues.js';
+import {moved} from '../shared/model.js';
+import {actionRow, iconButton, label, resetButton, sensitiveWhen, switchRow, visibleWithScreens} from './rows.js';
 
 const NAMES = {
-    showAppsButton: ['Show apps button', 'Opens the grid of all your apps'],
+    showAppsButton: ['Show Apps button', 'Opens the grid of all your apps'],
     activitiesButton: ['Activities button', 'Opens the overview'],
     leftBox: ['Left-side menus', 'Items other extensions put on the left'],
     taskbar: ['Your apps', 'Pinned and running apps'],
     centerBox: ['Middle items', 'Items other extensions put in the middle'],
     rightBox: ['Status icons', 'Items on the right, such as tray icons'],
     dateMenu: ['Clock and calendar', 'The time, the date and your notifications'],
-    systemMenu: ['Quick settings', 'Network, sound, power and more'],
-    desktopButton: ['Show desktop button', 'A thin strip that hides all windows'],
+    systemMenu: ['Quick Settings', 'Network, sound, power and more'],
+    desktopButton: ['Show Desktop button', 'A thin strip that hides all windows'],
 };
 
 const PLACES = [
@@ -29,7 +29,6 @@ const PLACES = [
 ];
 
 export function elementsGroups(ctx, page) {
-    const {settings} = ctx;
     const group = new Adw.PreferencesGroup({
         title: 'What’s on the bar',
         description: 'Drag or use the arrows to change the order. “Start” is the left end, or the top.',
@@ -38,11 +37,8 @@ export function elementsGroups(ctx, page) {
     group.set_header_suffix(reset);
     page.add(group);
 
-    // With the same layout everywhere, the main screen's list is the one in use.
-    const synced = () => settings.get_boolean('panel-element-positions-monitors-sync');
-    const target = () => synced() ? null : ctx.scope;
-    const current = () => readValue(ctx, 'elements',
-        synced() ? primaryScreen(ctx.screens, settings.get_string('primary-monitor')) : shownScreen(ctx));
+    const target = () => sameLayout(ctx) ? null : ctx.scope;
+    const current = () => readValue(ctx, 'elements');
     const save = list => writeValue(ctx, 'elements', list, target());
 
     const move = (element, to) => {
@@ -52,6 +48,8 @@ export function elementsGroups(ctx, page) {
     const change = (element, patch) => save(current().map(e => e.element === element ? {...e, ...patch} : e));
 
     const rows = new Map();
+    // As wide as each other, also with another choice in them.
+    const width = new Gtk.SizeGroup({mode: Gtk.SizeGroupMode.HORIZONTAL});
     let showing = false;
     for (const [element, [title, subtitle]] of Object.entries(NAMES)) {
         const row = actionRow(title, subtitle);
@@ -63,6 +61,7 @@ export function elementsGroups(ctx, page) {
             model: Gtk.StringList.new(PLACES.map(p => p[1])), valign: Gtk.Align.CENTER,
         });
         label(places, `Where ${title} sits`);
+        width.add_widget(places);
         const up = iconButton('go-up-symbolic', `Move ${title} up`);
         const down = iconButton('go-down-symbolic', `Move ${title} down`);
         const toggle = new Gtk.Switch({valign: Gtk.Align.CENTER});
@@ -140,8 +139,5 @@ export function elementsGroups(ctx, page) {
     const everywhere = new Adw.PreferencesGroup();
     everywhere.add(switchRow(ctx, 'panel-element-positions-monitors-sync', 'Same layout on every screen',
         'Turn off to arrange each screen’s bar on its own, using “Screen” at the top'));
-    page.add(everywhere);
-    ctx.onScreens(() => {
-        everywhere.visible = ctx.screens.length !== 1;
-    });
+    page.add(visibleWithScreens(ctx, sensitiveWhen(ctx, everywhere, ['multi-monitors'], s => s.get_boolean('multi-monitors'))));
 }

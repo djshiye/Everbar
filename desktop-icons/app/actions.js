@@ -12,9 +12,9 @@ import {nameProblem, stemLength} from './names.js';
 import * as open from './open.js';
 
 export class Actions {
-    /** `busy(promise)` keeps the program running until the work is done. */
-    constructor(canvas, settings, model, window, toasts, uuid, busy) {
-        Object.assign(this, {canvas, settings, model, window, toasts, uuid, busy});
+    /** `busy(promise)` keeps the program running until the work is done; `showSettings()` opens Everbar's settings. */
+    constructor(canvas, settings, model, window, toasts, showSettings, busy) {
+        Object.assign(this, {canvas, settings, model, window, toasts, showSettings, busy});
         this._renameNext = null;
         this._group = new Gio.SimpleActionGroup();
         canvas.widget.insert_action_group('desk', this._group);
@@ -314,8 +314,7 @@ export class Actions {
         last.append('Change Background…', this._add('background',
             () => open.openSettingsPanel('gnome-background-panel.desktop')));
         last.append('Display Settings', this._add('display', () => open.openSettingsPanel('gnome-display-panel.desktop')));
-        last.append('Desktop Icon Settings', this._add('preferences',
-            () => open.openPreferences(this.uuid, text => this.fail(text))));
+        last.append('Desktop Icon Settings', this._add('preferences', () => this.showSettings()));
         return menu;
     }
 

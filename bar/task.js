@@ -14,8 +14,9 @@ import * as Color from './color.js';
 import {iconColor} from './iconColor.js';
 import {MarksArea} from './marksArea.js';
 import {TaskMenu} from './menus.js';
-import {setClass} from './styleClass.js';
+import {setClass, settle} from './styleClass.js';
 import {fontSize, oneLine} from './text.js';
+import {setMargins, tileCss, tileSize} from './tile.js';
 
 const GROW_MS = 200;
 export const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
@@ -35,12 +36,6 @@ function isWaiting(window, focus) {
     if (window === focus)
         answered.add(window);
     return !answered.has(window);
-}
-
-function setMargins(actor, side, end, scale) {
-    side = Math.round(side * scale);
-    end = Math.round(end * scale);
-    actor.set({margin_left: side, margin_right: side, margin_top: end, margin_bottom: end});
 }
 
 const Title = GObject.registerClass(class EverbarTitle extends St.Label {
@@ -92,11 +87,18 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
         this.style_class = 'everbar-task';
         this.icon.remove_style_class_name('overview-icon');
         this.icon.add_style_class_name('everbar-icon');
-        this.accessible_name = this.app.get_name();
+        this.accessible_name = this.fullName;
         this.set({x_expand: false, y_expand: true, track_hover: true});
         this._build();
+        if (this.window) {
+            this.scope.connect(this.window, 'notify::title', () => {
+                this.accessible_name = this.fullName;
+                this._updateTitle();
+            }, 'notify::minimized', () => this._updateTitle());
+        }
         this._gone = this.connect('destroy', () => this._end());
         this.configure();
+        settle(this);
     }
 
     _build() {
@@ -116,6 +118,11 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
         this.set_child(this._container);
     }
 
+    /** What the button stands for, in words: its window's title, or its app's name. */
+    get fullName() {
+        return oneLine(this.window?.title) || this.app.get_name();
+    }
+
     // AppIcon shows GNOME's own dot; the marks take its place.
     _updateRunningStyle() {
         this._dot?.hide();
@@ -126,11 +133,8 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
     configure() {
         const {options: o, view} = this;
         const {vertical} = view;
-        const size = view.size - 2 * o.get('panel-top-bottom-padding');
-        this.iconSize = Math.max(12, size - 2 * o.get('appicon-padding'));
-        // The tile stands a little away from the bar's edges; the whole height of the bar takes clicks.
-        const inset = size >= 40 ? 3 : size >= 28 ? 2 : 1;
-        const tile = size - 2 * inset;
+        const {inset, tile, icon} = tileSize(view.room, o.get('appicon-padding'));
+        this.iconSize = icon;
         const gap = inset + o.get('appicon-margin') / 2;
         setMargins(this._container, vertical ? inset : gap, vertical ? gap : inset, view.scale);
         this._pad = Math.max(0, (tile - this.iconSize) / 2);
@@ -182,8 +186,6 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
             this._title.onEmpty = by => this._center(by);
             this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             this._content.add_child(this._title);
-            this.scope.connect(this.window, 'notify::title', () => this._updateTitle(),
-                'notify::minimized', () => this._updateTitle());
         }
         this._updateTitle();
         this._title.setWidth(o.titleWidth * this.view.scale,
@@ -200,7 +202,7 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
         if (!this._title)
             return;
         const o = this.options;
-        this._title.text = oneLine(this.window.title) || this.app.get_name();
+        this._title.text = this.fullName;
         const color = this.window.minimized && o.get('group-apps-label-font-color-minimized') || o.get('group-apps-label-font-color');
         const weight = o.get('group-apps-label-font-weight');
         this._title.style = [
@@ -213,36 +215,16 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
 
     /** Colours somebody chose go on top of the theme's; everything else is the stylesheet's. */
     restyle() {
-        const o = this.options;
-        const set = key => o.isChosen(key);
-        const css = [];
         this._state = this._stateNow();
-        // Corners chosen on the Look page are the stylesheet's.
-        if (o.get('highlight-roundness-apps') < 0 && set('highlight-appicon-hover-border-radius'))
-            css.push(`border-radius: ${o.get('highlight-appicon-hover-border-radius')}px`);
-        const hovering = this.hover || this.has_key_focus();
-        let color = '';
-        if (o.get('highlight-appicon-hover') && !this.taskbar.glides) {
-            if (this.pressed && set('highlight-appicon-pressed-background-color'))
-                color = Color.safe(o.get('highlight-appicon-pressed-background-color'));
-            else if (hovering && !this.pressed && set('highlight-appicon-hover-background-color'))
-                color = Color.safe(o.get('highlight-appicon-hover-background-color'));
-        }
-        if (!color && this.focused && o.get('focus-highlight')) {
-            const base = o.get('focus-highlight-dominant') ? iconColor(this.app)
-                : set('focus-highlight-color') || set('focus-highlight-opacity')
-                    ? Color.parse(o.get('focus-highlight-color')) : null;
-            if (base && !hovering)
-                color = Color.css(Color.withAlpha(base, o.get('focus-highlight-opacity') / 100));
-        }
-        if (color)
-            css.push(`background-color: ${color}`);
-        const style = css.join('; ');
+        const style = tileCss(this.options, {
+            hover: this.hover, keyFocus: this.has_key_focus(), pressed: this.pressed, focused: this.focused,
+            glides: this.taskbar.glides, iconColor: () => iconColor(this.app),
+        });
         if (style !== this._css) {
             this._css = style;
             this._tile.set_style(style || null);
         }
-        this.setClass('focused', this.focused && o.get('focus-highlight'));
+        this.setClass('focused', this.focused && this.options.get('focus-highlight'));
     }
 
     // What restyle() depends on besides the settings.
@@ -392,7 +374,7 @@ export const TaskButton = GObject.registerClass(class EverbarTask extends AppDis
     popupMenu() {
         this.view.bar.previews.close(true);
         this._menu ??= new TaskMenu(this, this._menuManager);
-        this._menu.openFor(this);
+        this._menu.open();
         this.emit('menu-state-changed', true);
         return false;
     }

@@ -95,7 +95,7 @@ t.checks(async check => {
         normal = gap();
     })();
     await one('controls-manager-spacing-size', 100, inOverview(() => gap() > normal + 30));
-    await one('workspaces-in-app-grid', false, inAppGrid(() => t.box(display)[3] < 5));
+    await one('workspaces-in-app-grid', false, inAppGrid(() => t.box(display)[3] < 5 && !display._workspacesViews[0].visible));
     await one('workspace-background-corner-size', 1, inOverview(() =>
         display._workspacesViews[0]._workspaces[0]._background._bgManager.backgroundActor.content.rounded_clip_radius === 0));
     await one('workspace-peek', false, inOverview(() => {

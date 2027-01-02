@@ -18,7 +18,7 @@ export class SystemMonitor {
     enable() {
         this._scope = new Scope();
         this._reader = new Reader();
-        this._button = new MonitorButton(this._settings, () => this._host.openPreferences());
+        this._button = new MonitorButton(this._settings, () => this._host.openPreferences('system-monitor'));
         Main.panel.addToStatusArea(ROLE, this._button);
         this._scope.settings(this._settings, ['interval'], () => this._plan(0));
         this._read().then(() => this._plan(FIRST));

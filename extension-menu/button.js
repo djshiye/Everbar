@@ -13,6 +13,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {openPreferences} from '../shared/preferences.js';
 import {Scope} from '../shared/scope.js';
 import {RowButton, WEBSITE_URL, listed, managerApp, toggled, webAddress} from './list.js';
 import {removeDialog} from './removeDialog.js';
@@ -180,8 +181,9 @@ export const MenuButton = GObject.registerClass(class EverbarExtensionsButton ex
 
     /** Opens the menu again as it was. */
     resume({typed, withHidden, isChoosing, scrolled, focused}) {
-        // The bar has to be in its place first.
+        // The bar has to be in its place first, and asking for the button's makes GNOME work it out.
         this._scope.timeout(0, () => {
+            this.get_allocation_box();
             this.menu.open({animate: false});
             Object.assign(this, {_withHidden: withHidden, _isChoosing: isChoosing});
             this._entry.text = typed;
@@ -313,7 +315,7 @@ export const MenuButton = GObject.registerClass(class EverbarExtensionsButton ex
         else if (which === HOMEPAGE)
             this._visit(url);
         else
-            Main.extensionManager.openExtensionPrefs(uuid, '', {});
+            openPreferences(uuid);
     }
 
     _askToRemove(entry) {
@@ -343,13 +345,16 @@ export const MenuButton = GObject.registerClass(class EverbarExtensionsButton ex
         this.menu.close();
         const apps = Shell.AppSystem.get_default();
         const id = managerApp(this._settings.get_string('extension-appid'), app => apps.lookup_app(app) !== null);
-        if (id)
+        if (id) {
+            Main.overview.hide();
             apps.lookup_app(id).activate();
-        else
+        } else {
             this._visit(WEBSITE_URL);
+        }
     }
 
     _visit(url) {
+        Main.overview.hide();
         try {
             Gio.AppInfo.launch_default_for_uri(url, global.create_app_launch_context(0, -1));
         } catch (e) {

@@ -48,6 +48,32 @@ t.checks(async check => {
     check('then they go', await t.until(() => !popup.visible, 3000));
 
     await show();
+    await t.touch(t.center(items()[0]._picture), [], 800);
+    check('a finger that stays on a picture opens its menu too', await t.until(() => menu()?.isOpen ?? false, 1000));
+    menu()?.close();
+    await t.move(960, 200);
+    await t.until(() => !popup.visible, 3000);
+
+    // A style of the person's own for the names waits for its switch.
+    const named = async () => {
+        await show();
+        const [icon] = items()[0]._header.get_children().filter(c => c instanceof imports.gi.St.Icon);
+        const node = items()[0]._title.get_theme_node(), font = node.get_font(), {red, green, blue} = node.get_foreground_color();
+        return [font.get_weight(), Math.round(font.get_size() / 1024), red, green, blue, icon.icon_size];
+    };
+    const theirs = await named();
+    for (const [key, value] of [['font-weight', 'bold'], ['font-color', '#ff0000'], ['font-size', 20]])
+        t.set(`window-preview-title-${key}`, value);
+    t.set('window-preview-use-custom-icon-size', true);
+    t.set('window-preview-custom-icon-size', 30);
+    check('a style for the names that is switched off does nothing', await named(), theirs);
+    t.set('window-preview-manual-styling', true);
+    const own = await named();
+    check('and is there when it is on', [own[0], own[1] !== theirs[1], ...own.slice(2)], [700, true, 255, 0, 0, 30]);
+    for (const key of ['title-font-weight', 'title-font-color', 'title-font-size', 'use-custom-icon-size', 'custom-icon-size', 'manual-styling'])
+        t.reset(`window-preview-${key}`);
+
+    await show();
     await t.open('One', 'd');
     check('a window opened meanwhile joins them', await t.until(() => items().length === 4, 2000));
     await t.over(items()[0]);

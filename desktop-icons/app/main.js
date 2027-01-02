@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The program that draws the desktop icons. GNOME Shell starts it (../index.js) and tells it the size of the screen's
 // work area on standard input. It ends when that input does: when the part is turned off, or the shell goes away.
-//
-//   gjs -m main.js <uuid of the extension>
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
-import {programArgs} from 'system';
 
+import {keptSettings} from '../../shared/settings.js';
 import {Actions} from './actions.js';
 import {Canvas} from './canvas.js';
 import {clearLeftovers} from './files.js';
@@ -20,17 +18,23 @@ import {DesktopModel} from './model.js';
 // The shell knows the window by its title, and by the second one that work on files is under way.
 const TITLE = 'Desktop Icons';
 const BUSY_TITLE = 'Desktop Icons (busy)';
-const SCHEMA = 'org.gnome.shell.extensions.everbar.desktop-icons';
 
-const [uuid] = programArgs;
 // The shell may have set this for us alone; apps opened from the desktop choose for themselves.
 GLib.unsetenv('GDK_BACKEND');
 
-function readSettings() {
+function settingsOf(part) {
     const here = Gio.File.new_for_uri(import.meta.url).get_parent();
     const folder = here.get_parent().get_parent().get_child('schemas');
     const source = Gio.SettingsSchemaSource.new_from_directory(folder.get_path(), Gio.SettingsSchemaSource.get_default(), false);
-    return new Gio.Settings({settings_schema: source.lookup(SCHEMA, true)});
+    const id = `org.gnome.shell.extensions.everbar.${part}`;
+    return keptSettings(id, () => new Gio.Settings({settings_schema: source.lookup(id, true)}));
+}
+
+/** Only the shell can bring that window to the front, so it is asked to (extension.js). */
+function showSettings() {
+    const requests = settingsOf('window-memory');
+    requests.reset('request');
+    requests.set_string('request', 'page:desktop-icons');
 }
 
 const app = new Adw.Application({application_id: 'io.github.djshiye.DesktopIcons', flags: Gio.ApplicationFlags.NON_UNIQUE});
@@ -40,7 +44,7 @@ function build() {
     provider.load_from_file(Gio.File.new_for_uri(import.meta.url).get_parent().get_child('style.css'));
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 
-    const settings = readSettings();
+    const settings = settingsOf('desktop-icons');
     const window = new Adw.ApplicationWindow({application: app, title: TITLE, css_classes: ['desktop-icons']});
     let working = 0, isLeaving = false;
     const busy = promise => {
@@ -62,7 +66,7 @@ function build() {
         actions.updated();
     }, text => actions.fail(text));
     canvas = new Canvas(settings, model);
-    actions = new Actions(canvas, settings, model, window, toasts, uuid, busy);
+    actions = new Actions(canvas, settings, model, window, toasts, showSettings, busy);
     toasts.child = canvas.scroller;
     window.content = toasts;
     connectInput(canvas, actions, settings, model, window);

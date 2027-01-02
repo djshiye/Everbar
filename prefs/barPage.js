@@ -3,7 +3,7 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 
-import {readValue, resetValue, screensDiffer, valueChanged, writeValue} from './barValues.js';
+import {differ, mainScreen, readValue, resetValue, screensDiffer, valueChanged, writeValue} from './barValues.js';
 import {elementsGroups} from './elements.js';
 import {hidingPage} from './hidingPage.js';
 import {createPreview} from './preview.js';
@@ -12,7 +12,7 @@ import {
     actionRow, addReset, choiceRow, comboRow, expanderRow, group, label, page, resetButton,
     sensitiveWhen, sliderRow, spinRow, subpageRow, switchRow,
 } from './rows.js';
-import {waitingGroup} from './waiting.js';
+import {addBarNotices} from './waiting.js';
 
 const EDGES = [['TOP', 'Top'], ['BOTTOM', 'Bottom'], ['LEFT', 'Left'], ['RIGHT', 'Right']];
 
@@ -49,7 +49,7 @@ function screenReset(ctx, row, title, whats) {
 
 function edgeRow(ctx) {
     const row = actionRow('Screen edge');
-    const toggles = new Adw.ToggleGroup({valign: Gtk.Align.CENTER});
+    const toggles = new Adw.ToggleGroup({homogeneous: true, valign: Gtk.Align.CENTER, margin_top: 8, margin_bottom: 8});
     for (const [name, text] of EDGES) {
         const content = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL, spacing: 4,
@@ -84,14 +84,27 @@ function placeGroup(ctx, barPage) {
         ctx.screensChanged();
     });
     where.add(screen.row);
-    ctx.watchScreens(['panel-positions', 'panel-sizes', 'panel-lengths', 'panel-anchors', 'panel-position',
-        'panel-size'], () => {
+    // With one bar the others have nothing to set up. What one of them had of its own stays; if none had, it gets the
+    // same bar when it has one again.
+    let isNarrow = false;
+    ctx.watchScreens(['panel-positions', 'panel-sizes', 'panel-lengths', 'panel-anchors', 'panel-position', 'panel-size',
+        'panel-element-positions', 'panel-element-positions-monitors-sync', 'primary-monitor', 'multi-monitors'], () => {
+        const several = ctx.settings.get_boolean('multi-monitors');
+        const chosen = several === isNarrow ? null : ctx.scope;
+        const scope = !several && (chosen || differ(ctx)) ? mainScreen(ctx) : chosen;
+        isNarrow = !several;
+        if (scope?.id !== ctx.scope?.id) {
+            ctx.scope = scope;
+            ctx.screensChanged();       // comes back here
+            return;
+        }
         screen.row.visible = ctx.screens.length > 1;
-        screen.set(ctx.scope?.id ?? '',
+        screen.row.sensitive = several;
+        screen.set((several ? ctx.scope : mainScreen(ctx))?.id ?? '',
             [['', 'All screens'], ...ctx.screens.map(s => [s.id, screenName(s, ctx.screens)])]);
-        screen.row.subtitle = screensDiffer(ctx, ['edge', 'size', 'length', 'anchor'])
-            ? 'Your screens differ. A change here applies to all of them.'
-            : 'Which screen these settings are for';
+        screen.row.subtitle = !several ? 'Only the main screen has a bar'
+            : screensDiffer(ctx, ['edge', 'size', 'length', 'anchor']) ? 'Your screens differ. A change here applies to all of them.'
+                : 'Which screen these settings are for';
     });
 
     where.add(edgeRow(ctx));
@@ -169,7 +182,7 @@ function screensGroup(ctx, barPage) {
 
 export function barPage(ctx) {
     const result = page('Bar', 'video-display-symbolic', 'bar');
-    result.add(waitingGroup(ctx, ['bar']));
+    addBarNotices(ctx, result);
 
     const preview = new Adw.PreferencesGroup();
     preview.add(createPreview(ctx, () => ({

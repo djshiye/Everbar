@@ -69,9 +69,9 @@ export class KeepAwake {
             return [minutes, item];
         });
         this._toggle.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._toggle.menu.addAction('Settings', () => {
+        this._toggle.menu.addAction('Keep Awake Settings', () => {
             Main.panel.closeQuickSettings();
-            this._host.openPreferences();
+            this._host.openPreferences('keep-awake');
         });
         this._indicator.quickSettingsItems.push(this._toggle);
         Main.panel.statusArea.quickSettings.addExternalIndicator(this._indicator);

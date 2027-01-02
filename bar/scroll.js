@@ -48,6 +48,16 @@ function tooSoon(delay) {
     return false;
 }
 
+/**
+ * Whether scrolling over this does what it does over the empty bar. GNOME's system menu (its volume), Activities and
+ * other extensions' icons keep their own; the clock has none.
+ */
+function isOurs({panel, taskbar, showApps, desktopButton, mirrors}, under) {
+    const clock = mirrors.dateMenu ?? panel.statusArea.dateMenu;
+    return [panel, panel._leftBox, panel._centerBox, panel._rightBox].includes(under) ||
+        [taskbar, showApps, desktopButton, clock].some(actor => actor?.contains(under));
+}
+
 export function scrollBar(view, event) {
     const {options, taskbar, bar} = view;
     const [x, y] = event.get_coords();
@@ -75,11 +85,8 @@ export function scrollBar(view, event) {
             taskbar.scrollBy(step);
         return Clutter.EVENT_STOP;
     }
-    // GNOME's own things on the bar (the system menu's volume, tray icons) keep their own scrolling.
-    const ours = button || under === view.panel || taskbar.contains(under) || view.desktopButton === under ||
-        [view.panel._leftBox, view.panel._centerBox, view.panel._rightBox].includes(under);
     const action = options.get('scroll-panel-action');
-    if (!ours || action === 'NOTHING' || action === 'PASS_THROUGH')
+    if (!isOurs(view, under) || action === 'NOTHING' || action === 'PASS_THROUGH')
         return Clutter.EVENT_PROPAGATE;
     const step = stepOf(event);
     if (step && !tooSoon(options.get('scroll-panel-delay')))

@@ -30,7 +30,7 @@ function pictureRow(ctx) {
     const key = 'show-apps-icon-file';
     const row = actionRow('Your own picture');
     const choose = new Gtk.Button({label: 'Choose…', valign: Gtk.Align.CENTER});
-    label(choose, 'Choose a picture for the Show apps button');
+    label(choose, 'Choose a picture for the Show Apps button');
     row.add_suffix(choose);
     row.activatable_widget = choose;
     const reset = resetButton('Your own picture', () => settings.reset(key));
@@ -59,15 +59,15 @@ function pictureRow(ctx) {
 }
 
 function buttonsGroup(ctx, result) {
-    const buttons = group(result, 'Show apps and show desktop buttons');
-    const apps = expanderRow('Show apps button');
+    const buttons = group(result, 'Show Apps and Show Desktop');
+    const apps = expanderRow('Show Apps button');
     apps.add_row(pictureRow(ctx));
     apps.add_row(spinRow(ctx, 'show-apps-icon-side-padding', 'Space at both sides', {subtitle: 'In pixels'}));
     apps.add_row(switchRow(ctx, 'show-apps-override-escape', 'Esc goes straight back to the desktop',
         'When you are in the grid of all apps'));
     buttons.add(apps);
 
-    const desktop = expanderRow('Show desktop button');
+    const desktop = expanderRow('Show Desktop button');
     desktop.add_row(spinRow(ctx, 'showdesktop-button-width', 'Width', {subtitle: 'In pixels'}));
     desktop.add_row(switchRow(ctx, 'desktop-line-use-custom-color', 'Your own line colour'));
     desktop.add_row(visibleWhen(ctx, colorRow(ctx, 'desktop-line-custom-color', 'Line colour', {alpha: true}),
@@ -109,7 +109,7 @@ function save(ctx) {
     dialog.save(ctx.window, null, (_d, result) => {
         try {
             const file = dialog.save_finish(result);
-            file.replace_contents(new TextEncoder().encode(makeBackup(sources(ctx))), null, false,
+            file.replace_contents(new TextEncoder().encode(makeBackup(sources(ctx), ctx.metadata['version-name'])), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             toast(ctx, 'Settings saved');
         } catch (e) {
@@ -229,8 +229,8 @@ export function morePage(ctx) {
     gnome.add_row(switchRow(ctx, 'stockgs-keep-top-panel', 'Keep GNOME’s top bar too'));
     gnome.add_row(switchRow(ctx, 'stockgs-panelbtn-click-only', 'Open menus only with a click',
         'Moving the pointer to the next button doesn’t open its menu'));
-    gnome.add_row(switchRow(ctx, 'stockgs-force-hotcorner', 'Keep the hot corner',
-        'The top corner of the main screen opens the overview'));
+    gnome.add_row(switchRow(ctx, 'stockgs-force-hotcorner', 'Keep the hot corner at the top',
+        'Off: it is at the bottom while the bar is there'));
     overview.add(gnome);
 
     buttonsGroup(ctx, result);

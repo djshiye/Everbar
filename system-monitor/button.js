@@ -95,8 +95,11 @@ export const MonitorButton = GObject.registerClass(class EverbarMonitorButton ex
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const app = APPS.map(id => Shell.AppSystem.get_default().lookup_app(id)).find(found => found);
         if (app)
-            this.menu.addAction(`Open ${app.get_name()}`, () => app.activate());
-        this.menu.addAction('Settings', () => openPreferences());
+            this.menu.addAction(`Open ${app.get_name()}`, () => {
+                Main.overview.hide();
+                app.activate();
+            });
+        this.menu.addAction('System Monitor Settings', () => openPreferences());
 
         this.menu.connect('open-state-changed', (_m, isOpen) => isOpen && this._write());
         this._scope.settings(settings, [...PARTS.map(p => p.key), 'fahrenheit'], () => this._write());

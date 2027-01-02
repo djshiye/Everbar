@@ -16,6 +16,7 @@ import {HoverAnimation} from './hoverAnimation.js';
 import {dropResult, taskList} from './items.js';
 import {setClass} from './styleClass.js';
 import {TaskButton} from './task.js';
+import {TILE_KEYS} from './tile.js';
 
 const HORIZONTAL = Clutter.Orientation.HORIZONTAL, VERTICAL = Clutter.Orientation.VERTICAL;
 
@@ -30,9 +31,7 @@ const BUTTON_KEYS = [
     'dot-position', 'dot-style-focused', 'dot-style-unfocused', 'dot-size', 'dot-color-override', 'dot-color-dominant',
     'dot-color-unfocused-different', 'group-apps-underline-unfocused',
     ...[1, 2, 3, 4].flatMap(n => [`dot-color-${n}`, `dot-color-unfocused-${n}`]),
-    'focus-highlight', 'focus-highlight-dominant', 'focus-highlight-color', 'focus-highlight-opacity',
-    'highlight-appicon-hover', 'highlight-appicon-hover-background-color',
-    'highlight-appicon-pressed-background-color', 'highlight-appicon-hover-border-radius', 'highlight-roundness-apps',
+    ...TILE_KEYS,
 ];
 
 export const Taskbar = GObject.registerClass(class EverbarTaskbar extends St.Widget {
@@ -147,8 +146,6 @@ export const Taskbar = GObject.registerClass(class EverbarTaskbar extends St.Wid
         this._box.orientation = vertical ? VERTICAL : HORIZONTAL;
         this._scroll.set_policy(vertical ? St.PolicyType.NEVER : St.PolicyType.EXTERNAL,
             vertical ? St.PolicyType.EXTERNAL : St.PolicyType.NEVER);
-        for (const [name, key] of [['hover-on', 'highlight-appicon-hover'], ['focus-on', 'focus-highlight']])
-            setClass(this, name, this.options.get(key));
         for (const b of this.buttons)
             b.configure();
         this._reconcile();
@@ -169,6 +166,7 @@ export const Taskbar = GObject.registerClass(class EverbarTaskbar extends St.Wid
         this.glides = on;
         setClass(this, 'glides', on);
         this.restyle();
+        this.view.showApps?.restyle();
     }
 
     _rebuild() {

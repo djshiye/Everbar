@@ -79,8 +79,8 @@
     </key>
     <key name="quick-settings" type="b">
       <default>true</default>
-      <summary>Quick settings menu</summary>
-      <description>Show the quick settings menu button in the top panel.</description>
+      <summary>Quick Settings menu</summary>
+      <description>Show the Quick Settings button in the top panel.</description>
     </key>
     <key name="power-icon" type="b">
       <default>true</default>
@@ -122,28 +122,28 @@
     <!-- Quick settings toggles -->
     <key name="quick-settings-dark-mode" type="b">
       <default>true</default>
-      <summary>Quick settings Dark Style toggle</summary>
-      <description>Show the Dark Style toggle inside quick settings.</description>
+      <summary>Quick Settings Dark Style toggle</summary>
+      <description>Show the Dark Style toggle inside Quick Settings.</description>
     </key>
     <key name="quick-settings-night-light" type="b">
       <default>true</default>
-      <summary>Quick settings Night Light toggle</summary>
-      <description>Show the Night Light toggle inside quick settings.</description>
+      <summary>Quick Settings Night Light toggle</summary>
+      <description>Show the Night Light toggle inside Quick Settings.</description>
     </key>
     <key name="quick-settings-do-not-disturb" type="b">
       <default>true</default>
-      <summary>Quick settings Do Not Disturb toggle</summary>
-      <description>Show the Do Not Disturb toggle inside quick settings.</description>
+      <summary>Quick Settings Do Not Disturb toggle</summary>
+      <description>Show the Do Not Disturb toggle inside Quick Settings.</description>
     </key>
     <key name="quick-settings-backlight" type="b">
       <default>true</default>
-      <summary>Quick settings backlight toggle</summary>
-      <description>Show the keyboard backlight toggle inside quick settings.</description>
+      <summary>Quick Settings backlight toggle</summary>
+      <description>Show the keyboard backlight toggle inside Quick Settings.</description>
     </key>
     <key name="quick-settings-airplane-mode" type="b">
       <default>true</default>
-      <summary>Quick settings Airplane Mode toggle</summary>
-      <description>Show the Airplane Mode toggle inside quick settings.</description>
+      <summary>Quick Settings Airplane Mode toggle</summary>
+      <description>Show the Airplane Mode toggle inside Quick Settings.</description>
     </key>
 
     <!-- Dash -->

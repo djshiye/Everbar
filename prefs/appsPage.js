@@ -2,8 +2,9 @@
 // The "Apps" page: which apps are on the bar and how their icons look and behave.
 import {hoverAnimationRows} from './hoverAnimation.js';
 import {
-    colorRow, comboRow, expanderRow, group, page, sensitiveWhen, spinRow, switchRow, visibleWhen,
+    colorRow, comboRow, expanderRow, group, page, sensitiveWhen, spinRow, switchRow, visibleWhen, visibleWithScreens,
 } from './rows.js';
+import {addBarNotices} from './waiting.js';
 
 const MARKS = [
     ['PILL', 'Pill'], ['DOTS', 'Dots'], ['SQUARES', 'Squares'], ['DASHES', 'Dashes'],
@@ -18,24 +19,22 @@ export function appsPage(ctx) {
     const result = page('Apps', 'view-app-grid-symbolic', 'apps');
     const when = (widget, key, value = true) =>
         sensitiveWhen(ctx, widget, [key], s => s.get_boolean(key) === value);
-    const multi = widget => {
-        ctx.onScreens(() => {
-            widget.visible = ctx.screens.length !== 1;
-        });
-        return widget;
-    };
+    const multi = widget => visibleWithScreens(ctx, widget);
+    addBarNotices(ctx, result);
 
     const which = group(result, 'Which apps');
     which.add(switchRow(ctx, 'show-favorites', 'Show pinned apps'));
-    which.add(multi(when(switchRow(ctx, 'show-favorites-all-monitors', 'Pinned apps on every screen'),
-        'show-favorites')));
+    const everyScreen = s => s.get_boolean('multi-monitors');
+    which.add(multi(sensitiveWhen(ctx, switchRow(ctx, 'show-favorites-all-monitors', 'Pinned apps on every screen'),
+        ['show-favorites', 'multi-monitors'], s => s.get_boolean('show-favorites') && everyScreen(s))));
     which.add(switchRow(ctx, 'show-running-apps', 'Show running apps'));
-    which.add(switchRow(ctx, 'taskbar-locked', 'Lock pinned apps in place', 'They can’t be dragged around'));
+    which.add(switchRow(ctx, 'taskbar-locked', 'Lock the taskbar', 'Apps can’t be dragged around. This is in the bar’s menu too'));
     which.add(switchRow(ctx, 'isolate-workspaces', 'Only windows on this workspace'));
     which.add(multi(switchRow(ctx, 'isolate-monitors', 'Only windows on this screen',
         'Each bar shows the windows of its own screen')));
-    which.add(multi(when(switchRow(ctx, 'isolate-monitors-with-single-panel',
-        'Also when only one screen has a bar'), 'isolate-monitors')));
+    which.add(multi(sensitiveWhen(ctx, switchRow(ctx, 'isolate-monitors-with-single-panel',
+        'Also when only one screen has a bar'), ['isolate-monitors', 'multi-monitors'],
+    s => s.get_boolean('isolate-monitors') && !everyScreen(s))));
 
     const grouping = group(result, 'Windows on the bar');
     const names = s => s.get_boolean('show-window-titles');
@@ -76,16 +75,17 @@ export function appsPage(ctx) {
     markLook.add_row(spinRow(ctx, 'dot-size', 'Thickness', {subtitle: 'In pixels'}));
     markLook.add_row(switchRow(ctx, 'animate-app-switch', 'Animate changes'));
     markLook.add_row(switchRow(ctx, 'dot-color-dominant', 'Match each app’s icon colour'));
-    markLook.add_row(switchRow(ctx, 'dot-color-override', 'Use your own colours',
-        'These win over the icon colour'));
-    markLook.add_row(visibleWhen(ctx,
+    // The icon's colour wins.
+    const own = row => markLook.add_row(when(row, 'dot-color-dominant', false));
+    own(switchRow(ctx, 'dot-color-override', 'Use your own colours'));
+    own(visibleWhen(ctx,
         switchRow(ctx, 'dot-color-unfocused-different', 'Other colours for apps in the background'),
         ['dot-color-override'], s => s.get_boolean('dot-color-override')));
     const windows = ['1 window', '2 windows', '3 windows', '4 or more windows'];
-    windows.forEach((text, i) => markLook.add_row(visibleWhen(ctx,
+    windows.forEach((text, i) => own(visibleWhen(ctx,
         colorRow(ctx, `dot-color-${i + 1}`, `Colour with ${text}`),
         ['dot-color-override'], s => s.get_boolean('dot-color-override'))));
-    windows.forEach((text, i) => markLook.add_row(visibleWhen(ctx,
+    windows.forEach((text, i) => own(visibleWhen(ctx,
         colorRow(ctx, `dot-color-unfocused-${i + 1}`, `Background app with ${text}`),
         ['dot-color-override', 'dot-color-unfocused-different'],
         s => s.get_boolean('dot-color-override') && s.get_boolean('dot-color-unfocused-different'))));

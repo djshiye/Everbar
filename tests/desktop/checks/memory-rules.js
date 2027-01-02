@@ -130,7 +130,7 @@ t.checks(async check => {
     const open = async () => {
         manager.showWindowMenuForWindow(t.window('My window'), 0, {x: 700, y: 500, width: 0, height: 0});
         await t.wait(300);
-        const own = manager._manager.activeMenu._getMenuItems().find(i => i.label?.text === 'Window memory…');
+        const own = manager._manager.activeMenu._getMenuItems().find(i => i.label?.text === 'Window Memory…');
         if (own) {
             await t.click(own);
             await t.until(() => part()._menu?.isOpen);

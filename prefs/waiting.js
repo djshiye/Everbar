@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Says so when a part of Everbar is waiting because an extension doing the same job is on.
+// Says so when a part of Everbar is waiting because an extension doing the same job is on, and when the bar is off.
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -7,7 +7,7 @@ import Gtk from 'gi://Gtk';
 
 import {CONFLICTS} from '../shared/conflicts.js';
 import {waitingFor} from '../shared/model.js';
-import {actionRow, label} from './rows.js';
+import {actionRow, label, visibleWhen} from './rows.js';
 
 export const PARTS = [
     {id: 'bar', title: 'Bar', subtitle: 'The bar itself, your apps and window previews', it: 'Everbar’s bar'},
@@ -38,6 +38,14 @@ function turnOff(ctx, uuid, name, button) {
         });
 }
 
+function notice(title, subtitle, icon, classes, button) {
+    const row = actionRow(title, subtitle);
+    row.title_lines = 0;
+    row.add_prefix(new Gtk.Image({icon_name: icon, css_classes: classes}));
+    row.add_suffix(button);
+    return row;
+}
+
 /** A group with one warning row per waiting part among `parts`; hidden when none waits. */
 export function waitingGroup(ctx, parts = PARTS.map(p => p.id)) {
     const group = new Adw.PreferencesGroup();
@@ -51,19 +59,31 @@ export function waitingGroup(ctx, parts = PARTS.map(p => p.id)) {
             if (!uuid)
                 continue;
             const name = CONFLICTS[part.id]?.[uuid] ?? uuid;
-            const row = actionRow(`${name} is on, so ${part.it} is waiting`, `Turn ${name} off to use it.`);
-            row.title_lines = 0;
-            row.add_prefix(new Gtk.Image({icon_name: 'dialog-warning-symbolic', css_classes: ['warning']}));
             const button = new Gtk.Button({
                 label: 'Turn it off', valign: Gtk.Align.CENTER, css_classes: ['suggested-action'],
             });
             label(button, `Turn off ${name}`);
             button.connect('clicked', () => turnOff(ctx, uuid, name, button));
-            row.add_suffix(button);
+            const row = notice(`${name} is on, so ${part.it} is waiting`, `Turn ${name} off to use it.`,
+                'dialog-warning-symbolic', ['warning'], button);
             group.add(row);
             rows.push(row);
         }
         group.visible = rows.length > 0;
     });
     return group;
+}
+
+/** What a page about the bar starts with while there is no bar: it waits, or it is switched off. */
+export function addBarNotices(ctx, page) {
+    const {settings} = ctx;
+    page.add(waitingGroup(ctx, ['bar']));
+    const button = new Gtk.Button({label: 'Switch it on', valign: Gtk.Align.CENTER, css_classes: ['suggested-action']});
+    label(button, 'Switch on Everbar’s bar');
+    button.connect('clicked', () =>
+        settings.set_strv('parts-off', settings.get_strv('parts-off').filter(id => id !== 'bar')));
+    const group = new Adw.PreferencesGroup();
+    group.add(notice('Everbar’s bar is switched off', 'What you set here shows once it is on.',
+        'dialog-information-symbolic', [], button));
+    page.add(visibleWhen(ctx, group, ['parts-off'], s => s.get_strv('parts-off').includes('bar')));
 }

@@ -90,6 +90,9 @@ test -x %{buildroot}%{_bindir}/everbar-enable
 %{_licensedir}/%{name}
 
 %changelog
+* Sat Jan 02 2027 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.6-1
+- Text on the bar stays readable in any colour, and menus, scrolling, number keys and settings work the same everywhere
+
 * Tue Dec 29 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.5-1
 - The calendar and other menus open as close to a bar at the bottom as the system menu does
 

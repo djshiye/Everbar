@@ -17,10 +17,10 @@
 // The contract: index.js exports the class. `new Part(settings, host)`, then enable() and
 // disable(), which must leave GNOME exactly as it was, and may be called again and again
 // (GNOME turns extensions off for the lock screen). host.runs(id) says if another part is on,
-// host.uuid is this extension; host.openPreferences() opens the settings window. importSettings.js exports
-// importSettings(settings), which brings over the settings of the extension the part replaces,
-// and returns false if a person had that extension switched off in its own settings. A part that takes over from
-// none (isNew) has no such file.
+// host.uuid is this extension; host.openPreferences(id) opens the settings window, on the page of that part.
+// importSettings.js exports importSettings(settings), which brings over the settings of the extension the part
+// replaces, and returns false if a person had that extension switched off in its own settings. A part that takes
+// over from none (isNew) has no such file.
 //
 // Only the parts a person has on are loaded, before GNOME turns Everbar on. One that is switched on later is
 // loaded then.
@@ -31,6 +31,7 @@ import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {conflictOf} from './shared/conflicts.js';
+import {openPreferences} from './shared/preferences.js';
 import {keptSettings} from './shared/settings.js';
 
 // later: has nothing on the bar, so it may start a moment after it.
@@ -90,11 +91,12 @@ try {
 export default class Everbar extends Extension {
     enable() {
         this._settings = this._settingsOf({schema: ''});
+        this._requests = this._settingsOf({schema: '.window-memory'});
         this._running = new Map();
         this._host = {
             runs: id => this._running?.has(id) ?? false,
             uuid: this.uuid,
-            openPreferences: () => this.openPreferences(),
+            openPreferences: part => this._openPreferences(part),
         };
         // As a rule everything is there by now.
         if (this._load(() => this._begin()))
@@ -122,6 +124,10 @@ export default class Everbar extends Extension {
             this._import(part);
         this._sync();
         this._settings.connectObject('changed::parts-off', () => this._sync(), this);
+        this._requests.connectObject('changed::request', () => {
+            if (this._requests.get_string('request').startsWith('page:'))
+                this._openPreferences();
+        }, this);
         // The extensions Everbar stands in for: never two of them at the same job.
         global.settings.connectObject(
             'changed::enabled-extensions', () => this._sync(),
@@ -136,12 +142,24 @@ export default class Everbar extends Extension {
         Main.extensionManager.disconnectObject(this);
         global.settings.disconnectObject(this);
         this._settings.disconnectObject(this);
+        this._requests.disconnectObject(this);
         this._startNext(false);
         for (const part of [...PARTS].reverse())
             this._stop(part);
         this._running = null;
         this._host = null;
-        this._settings = null;
+        this._settings = this._requests = null;
+    }
+
+    // GNOME can't tell the window which page. Window memory's settings have a place for what it should do, which the
+    // desktop icons' program reaches too.
+    _openPreferences(part) {
+        if (part) {
+            this._requests.reset('request');
+            this._requests.set_string('request', `page:${part}`);
+        } else if (!openPreferences(this.uuid)) {
+            this._requests.reset('request');
+        }
     }
 
     _settingsOf(part) {
@@ -172,10 +190,12 @@ export default class Everbar extends Extension {
         const waiting = [];
         const wanted = new Set();
         for (const part of PARTS) {
+            if (off.includes(part.id))
+                continue;
             const conflict = conflictOf(part.id, others);
             if (conflict)
                 waiting.push(`${part.id}=${conflict}`);
-            if (part.Class && !off.includes(part.id) && !conflict)
+            else if (part.Class)
                 wanted.add(part.id);
         }
         const hadBar = this._running.has('bar');

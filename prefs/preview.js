@@ -112,7 +112,7 @@ export function createPreview(ctx, bar) {
         'panel-position', 'panel-size', 'panel-positions', 'panel-sizes', 'panel-lengths', 'panel-anchors',
         'panel-top-bottom-margins', 'panel-side-margins', 'global-border-radius', 'primary-monitor',
         'trans-use-custom-bg', 'trans-bg-color', 'trans-use-custom-opacity', 'trans-panel-opacity',
-        'panel-element-positions',
+        'panel-element-positions', 'panel-element-positions-monitors-sync',
     ], () => area.queue_draw());
     const style = Adw.StyleManager.get_default();
     const id = style.connect('notify::dark', () => area.queue_draw());

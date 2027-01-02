@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A file (or a text, a tab…) dragged from an app over the bar: resting on an app brings its window forward, so it
-// can be dropped there. With several windows their pictures come up to choose from; the empty bar opens the overview.
+// can be dropped there. With several windows their pictures come up to choose from; Show Apps, Activities and the
+// empty bar open the overview.
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -54,7 +55,8 @@ export class FileDrag {
         for (const view of views) {
             if (!view.panelBox.contains(actor))
                 continue;
-            return within(view.taskbar.buttons) ?? (view.showApps === actor || view.isEmptyAt(x, y) ? view : null);
+            const opens = [view.showApps, view.panel.statusArea.activities];
+            return within(view.taskbar.buttons) ?? (opens.includes(actor) || view.isEmptyAt(x, y) ? view : null);
         }
         return null;
     }

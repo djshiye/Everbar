@@ -26,7 +26,7 @@ bar.set_strv('imported', ['bar']);
 bar.set_string('panel-positions', '{"a":"TOP"}');
 const commands = '[{"title":"Mine","cmd":"mine --now"}]';
 bar.set_string('context-menu-entries', commands);
-const text = makeBackup(sources);
+const text = makeBackup(sources, '1.0.6');
 const data = JSON.parse(text);
 check('only changed values are saved, without Everbar’s own notes',
     Object.keys(data.settings.bar).sort().join() === 'context-menu-entries,intellihide-persisted-state,panel-positions,panel-size');
@@ -44,6 +44,15 @@ check('the rest is loaded', bar.get_int('panel-size') === 64 && bar.get_string('
 applyBackup(sources, backup, true);
 check('with commands, they are loaded', bar.get_string('context-menu-entries') === commands);
 check('commands already there are not asked about again', readBackup(text, sources).commands.length === 0);
+
+// Up to 1.0.5 a title size was used without its switch, and the file didn't say who wrote it.
+bar.set_int('window-preview-title-font-size', 20);
+for (const [by, isUsed] of [[undefined, true], ['1.0.6', false]]) {
+    bar.reset('window-preview-manual-styling');
+    applyBackup(sources, readBackup(makeBackup(sources, by), sources), true);
+    check(`a title style in a file ${by ? 'of today stays off' : 'from back then is used'}`,
+        bar.get_boolean('window-preview-manual-styling') === isUsed && bar.get_int('window-preview-title-font-size') === 20);
+}
 
 const bad = JSON.stringify({format: 'everbar-settings', version: 1, settings: {
     bar: {

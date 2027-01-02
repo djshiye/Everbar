@@ -7,6 +7,8 @@ t.checks(async check => {
     t.set('group-apps', false);
     await t.wait(400);
     check('also with an icon for each window', t.view().taskbar.buttons.filter(b => b.window).map(b => b._title ?? null), [null, null]);
+    check('which then goes by its window, for a screen reader', t.view().taskbar.buttons.filter(b => b.window).map(b => b.accessible_name),
+        ['Icon only', 'Icon too']);
     t.reset('group-apps');
     await t.closeAll();
 
@@ -52,12 +54,13 @@ t.checks(async check => {
     check('at the side the bar makes room for titles', t.box(t.view().panelBox)[2], 48 + label + 8);
     check('and shows them', buttons().map(b => b._title?.text), ['Alpha', 'Beta']);
     const x = b => t.box(b._iconContainer)[0];
+    const clock = () => Main.panel.statusArea.dateMenu._clockDisplay;
     check('icons in one column', new Set(taskbar.buttons.map(x)).size, 1);
-    check('the clock is on one line', t.view()._clock._own.text.split('\n').length, 1);
+    check('the clock is on one line', clock().text.split('\n').length, 1);
     t.set('show-window-titles', false);
     await t.wait(600);
     check('grouped, it is narrow again', t.box(t.view().panelBox)[2], 48);
-    check('with the time on one line', t.view()._clock._own.text.split('\n').at(-1).length, 5);
+    check('with the time on one line', clock().text.split('\n').at(-1).length, 5);
     t.reset('panel-position');
     t.set('show-window-titles', true);
     await t.wait(600);

@@ -96,7 +96,7 @@
     <key name="request" type="s">
       <default>''</default>
       <summary>Between the extension and its settings window</summary>
-      <description>restore, save:NAME or show:NAME, and the answer, done:NUMBER. Empty otherwise.</description>
+      <description>restore, save:NAME or show:NAME, and the answer, done:NUMBER. Or page:PART, for the settings of any part. Empty otherwise.</description>
     </key>
 
     <key name="locked" type="b">

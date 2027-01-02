@@ -110,25 +110,32 @@ export function readScreen(text, screen, fallback, valid) {
 }
 
 /**
- * The new JSON after writing `value`. `screen` null means every screen. When the screens are
- * unknown, every stored entry and the first four indexes get the value, which every reader finds.
+ * What is on the bar of `screen`. With the same layout `everywhere`, that is the main screen's; where it has none
+ * of its own (it is a new screen, say), any there is.
+ */
+export function readElements(text, screen, {everywhere, main}) {
+    const list = everywhere ? readScreen(text, main, readScreen(text, null, null, isElements), isElements)
+        : readScreen(text, screen, null, isElements);
+    return cleanElements(list);
+}
+
+const INDEXES = ['0', '1', '2', '3'];
+
+/**
+ * The new JSON after writing `value`. `screen` null means every screen: also one that was never connected before,
+ * which finds it by its index. A known screen that is away now keeps its own. While the screens are unknown,
+ * every stored entry gets the value.
  */
 export function writeScreen(text, screens, screen, value) {
     const all = parseObject(text);
     if (screen) {
         delete all[String(screen.index)];
         all[screen.id] = value;
-    } else if (screens.length) {
-        for (const key of Object.keys(all)) {
-            if (/^\d{1,2}$/.test(key))
-                delete all[key];
-        }
-        for (const s of screens)
-            all[s.id] = value;
-    } else {
-        for (const key of new Set([...Object.keys(all), '0', '1', '2', '3']))
-            all[key] = value;
+        return JSON.stringify(all);
     }
+    const stored = Object.keys(all).filter(key => !screens.length || /^\d{1,2}$/.test(key));
+    for (const key of [...INDEXES, ...stored, ...screens.map(s => s.id)])
+        all[key] = value;
     return JSON.stringify(all);
 }
 

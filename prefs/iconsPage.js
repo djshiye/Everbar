@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The desktop icons' settings: how they look, how they are sorted and what opens them.
-import {comboRow, group, page, spinRow, subpage, switchRow} from './rows.js';
+import {comboRow, group, page, sensitiveWhen, spinRow, subpage, switchRow} from './rows.js';
 
 export function iconsPage(ctx) {
     const result = page('Desktop icons', 'user-desktop-symbolic', 'icons');
@@ -15,8 +15,9 @@ export function iconsPage(ctx) {
 
     const order = group(result, 'Order');
     order.add(switchRow(ctx, 'keep-arranged', 'Keep arranged', 'Always sorted. You can’t put icons where you like'));
-    order.add(comboRow(ctx, 'sort-by', 'Sort by', [['name', 'Name'], ['type', 'Type'], ['modified', 'Date changed']],
-        'What “Keep arranged” goes by'));
-    order.add(switchRow(ctx, 'folders-first', 'Folders first'));
+    order.add(sensitiveWhen(ctx,
+        comboRow(ctx, 'sort-by', 'Sort by', [['name', 'Name'], ['type', 'Type'], ['modified', 'Date changed']]),
+        ['keep-arranged'], s => s.get_boolean('keep-arranged')));
+    order.add(switchRow(ctx, 'folders-first', 'Folders first', 'Also when you arrange them from the desktop’s menu'));
     return subpage('Desktop icons', result);
 }
