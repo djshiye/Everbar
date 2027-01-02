@@ -9,6 +9,17 @@
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const now = () => GLib.get_monotonic_time();
     const settings = {};
+    // Errors in Everbar's code that GNOME Shell has logged since the last look: what a check sees may be right all the same.
+    let seen = 0;
+    const errors = () => {
+        const log = GLib.file_get_contents('/out/shell.log')[1];
+        const entries = new TextDecoder().decode(log.slice(seen)).split(/^(?=(?:\*\* )?\(gnome-shell:\d+\): |GNOME Shell-Message: )/m);
+        seen = log.length;
+        return [...new Set(entries.flatMap(entry => {
+            const [what, ...where] = entry.split('\n'), [line] = where.join('\n').match(/everbar@djshiye\.github\.io\/[\w./-]+:\d+/) ?? [];
+            return line && /CRITICAL|JS ERROR/.test(what) ? [`${what.replace(/^.*?\d\d:\d\d:\d\d\.\d+: | \(0x\w+\)|\. This might be.*/g, '')} (${line})`] : [];
+        }))];
+    };
     globalThis.t = {
         wait,
         get bar() {
@@ -169,6 +180,7 @@
             } catch (e) {
                 bad.push(`${e}\n${e.stack}`);
             }
+            bad.push(...errors().map(e => `in the log: ${e}`));
             return bad.length ? {passed: good, FAILED: bad} : {passed: good};
         },
         windows: () => global.get_window_actors().map(a => a.meta_window).filter(w => !w.skip_taskbar)

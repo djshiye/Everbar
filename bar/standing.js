@@ -70,9 +70,10 @@ export class Standing {
         const clock = dateMenu?.get_first_child();
         if (clock instanceof St.BoxLayout)
             this._stand(clock);
-        // On another screen, words in colours of their own are a picture. That can't go on several lines.
-        dateMenu?.setInWords?.(true);
+        // On another screen, words in colours of their own are a picture. That can't go on several lines. At the end it
+        // is one again, but not before _standClock() has let go of the words.
         this.scope.add(() => dateMenu?.setInWords?.(false));
+        dateMenu?.setInWords?.(true);
         this._findClock();
     }
 

@@ -65,6 +65,8 @@ its own tests, has extra settings and functions; code that relies on one of them
 A check is worth having if it fails when the thing it is about is broken. Try that before relying on a new one: copy the
 repository, break the line in the copy, and run the check from there.
 
+Each check also fails when GNOME Shell logs an error from Everbar's code while it runs, even if everything looks right.
+
 `tests/desktop/stack.sh start` makes a desktop with Everglass, Spawn and Tray Icons beside Everbar, for looking at.
 
 ## Not tested

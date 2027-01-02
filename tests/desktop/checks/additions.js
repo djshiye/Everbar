@@ -120,7 +120,15 @@ t.checks(async check => {
         await t.wait(200);
         both('also a minute later', lines(), [IN_LINES]);
         await again();
-        both('and after unlocking', [global.everbar.panels.length, ...lines()].slice(1), [IN_LINES]);
+        both('and after unlocking', lines(), [IN_LINES]);
+        await edge('BOTTOM');
+        dateMenu._clock.notify('clock');
+        t.set('panel-positions', JSON.stringify({[t.view(0).screen.id]: 'BOTTOM', [t.view(1).screen.id]: 'LEFT'}));
+        await t.wait(700);
+        check('one bar at the bottom, the other one at the side', lines(), [[WORDS], [IN_LINES]]);
+        t.reset('panel-positions');
+        await edge('BOTTOM');
+        both('both at the bottom', on('dateMenu', size));
         usual.disconnect(id);
         usual.clutter_text.set_text(WORDS);
         await edge('BOTTOM');
