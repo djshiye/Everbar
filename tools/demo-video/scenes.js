@@ -39,8 +39,8 @@
         window.move_resize_frame(true, x, y, w, h);
     };
     const SETTINGS = 'Everbar';
-    const [TOP, BOTTOM, LEFT, RIGHT] = [484, 539, 594, 642];     // its buttons for the bar's edge
-    const SWITCHES = [196, 306, 361];       // keep awake, system monitor, desktop icons
+    const [TOP, BOTTOM, LEFT, RIGHT] = [434, 501, 568, 635];     // its buttons for the bar's edge
+    const SWITCHES = [197, 307, 362];       // keep awake, system monitor, desktop icons
     const PLACES = 'places-menu@gnome-shell-extensions.gcampax.github.com';
     /** Where in the settings window something is, from its left upper corner. */
     const inSettings = (x, y) => {
@@ -167,14 +167,14 @@
         async edges() {
             await wait(0.4);
             for (const x of [LEFT, TOP, RIGHT, BOTTOM]) {
-                await move(...inSettings(x, 346), 0.45);
+                await move(...inSettings(x, 354), 0.45);
                 await press();
                 await wait(0.95);
             }
         },
         async dock() {
             await wait(0.3);
-            await move(...inSettings(647, 461), 0.6);
+            await move(...inSettings(647, 477), 0.6);
             await press();
             await wait(0.7);
             t.set('panel-top-bottom-margins', 8);
@@ -227,7 +227,7 @@
         async showSettings() {
             St.Settings.get().slow_down_factor = 1;
             await before.edges();
-            place(t.window(SETTINGS), 210, 6, 860, 660);
+            place(t.window(SETTINGS), 210, 3, 860, 666);
             await t.wait(2500);
             const {x, y, width, height} = t.window(SETTINGS).get_frame_rect();
             return JSON.stringify([x, y, width, height]);
