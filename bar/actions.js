@@ -138,7 +138,7 @@ export class Actions {
             return;
         case 'QUIT':
             closeWindows(windows);
-            break;
+            return;     // the overview stays: there may be more to close
         default:
             this._raise(windows);
         }

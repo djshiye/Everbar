@@ -86,15 +86,3 @@ export function openSettingsPanel(id) {
         throw new Error('Settings isn’t installed.');
     app.launch([], context());
 }
-
-export function openPreferences(uuid, failed) {
-    Gio.DBus.session.call('org.gnome.Shell.Extensions', '/org/gnome/Shell/Extensions', 'org.gnome.Shell.Extensions',
-        'OpenExtensionPrefs', new GLib.Variant('(ssa{sv})', [uuid, '', {}]), null,
-        Gio.DBusCallFlags.NONE, -1, null, (bus, result) => {
-            try {
-                bus.call_finish(result);
-            } catch (e) {
-                failed(`Couldn’t open the settings: ${reason(e)}`);
-            }
-        });
-}

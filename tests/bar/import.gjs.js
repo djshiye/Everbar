@@ -14,6 +14,7 @@ if (!extDir || !eliteIniPath) {
 }
 
 const {importSettings} = await import(`file://${extDir}/bar/importSettings.js`);
+const {keepTitleStyle} = await import(`file://${extDir}/bar/titleStyle.js`);
 const schemaDir = GLib.build_filenamev([extDir, 'schemas']);
 const source = Gio.SettingsSchemaSource.new_from_directory(
     schemaDir, Gio.SettingsSchemaSource.get_default(), false);
@@ -204,7 +205,30 @@ for (const [had, want] of [['preview-custom-opacity=11', true], ['panel-size=44'
     Gio.Settings.sync();
     assertCheck(`own preview opacity after ${had.replace('\n', ', ')}: ${want}`, settings.get_boolean('preview-use-custom-opacity') === want);
 }
+
+// ---- 3d. The look of the previews' titles: on only for someone who chose one. A theme can write the colour by itself ----
+for (const [had, want] of [['window-preview-title-font-size=20', true], ["window-preview-title-font-weight='bold'", true],
+    ['window-preview-use-custom-icon-size=true', true], ["window-preview-title-font-color='#ffffff'", false],
+    ['window-preview-title-font-size=20\nwindow-preview-manual-styling=false', false]]) {
+    resetDconf('/org/gnome/shell/extensions/everbar/');
+    loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]\n${had}\n`);
+    importSettings(settings);
+    keepTitleStyle(settings);       // when the bar starts
+    Gio.Settings.sync();
+    assertCheck(`own title look after ${had.replace('\n', ', ')}: ${want}`, settings.get_boolean('window-preview-manual-styling') === want);
+}
 resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
+
+// Brought over by a version before 1.0.6, which drew that look without the switch: it stays, until the person resets it.
+loadDconf('/org/gnome/shell/extensions/everbar/', "[/]\nimported=['bar', 'window-memory']\nwindow-preview-title-font-size=20\n");
+keepTitleStyle(settings);
+Gio.Settings.sync();
+assertCheck('a title look from an earlier version stays', settings.get_boolean('window-preview-manual-styling'));
+settings.reset('window-preview-manual-styling');
+keepTitleStyle(settings);
+Gio.Settings.sync();
+assertCheck('only once', !settings.get_boolean('window-preview-manual-styling') &&
+    settings.get_strv('imported').slice(0, 2).join() === 'bar,window-memory');
 
 // ---- 4. Out-of-range numbers, invalid enums, wrong GVariant types, mismatched legacy menu arrays ----
 resetDconf('/org/gnome/shell/extensions/everbar/');

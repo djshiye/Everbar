@@ -7,19 +7,19 @@ import {Scope} from '../shared/scope.js';
 
 const KEYS = ['tray-size', 'leftbox-size', 'tray-padding', 'leftbox-padding', 'status-icon-padding'];
 
+const dressed = new WeakMap();      // actor -> {own: its style without ours, full: with ours, css: ours}
+
+/** The style that an actor has from somebody else. */
+export const ownStyle = actor => dressed.has(actor) ? dressed.get(actor).own : actor.get_style();
+
 export class TrayStyle {
     constructor(view) {
         this.view = view;
         this.scope = new Scope();
-        this._styled = new Map();     // actor -> its own style before ours
+        this._styled = new Set();
+        this._watched = new Set();
         this._queue = this.scope.beforeRedraw(() => this._apply());
         view.options.watch(this.scope, KEYS, () => this.update());
-        for (const box of ['_leftBox', '_centerBox', '_rightBox']) {
-            this.scope.connect(view.panel[box], 'child-added', () => {
-                if (this._wanted())
-                    this._queue();
-            });
-        }
     }
 
     _wanted() {
@@ -57,25 +57,47 @@ export class TrayStyle {
         }
         if (css)
             this._set(actor, css);
+        this._watch(actor);
         for (const child of actor.get_children())
             this._style(child, size, padding, status, vertical);
     }
 
+    // What comes later gets the same: another extension's button, or its icon in GNOME's system menu.
+    _watch(actor) {
+        if (this._watched.has(actor) || actor instanceof St.Icon || actor instanceof St.Label)
+            return;
+        this._watched.add(actor);
+        this.scope.connect(actor, 'child-added', () => this._queue(), 'destroy', () => this._watched.delete(actor));
+    }
+
     _set(actor, css) {
         if (!this._styled.has(actor)) {
-            this._styled.set(actor, actor.get_style());
-            this.scope.connect(actor, 'destroy', () => this._styled.delete(actor));
+            this._styled.add(actor);
+            dressed.set(actor, {own: actor.get_style()});
+            this.scope.connect(actor, 'destroy', () => this._styled.delete(actor), 'notify::style', () => {
+                const ours = dressed.get(actor);
+                if (actor.get_style() === ours.full)
+                    return;
+                ours.own = actor.get_style();       // somebody else's new one
+                this._set(actor, ours.css);
+            });
         }
-        const before = this._styled.get(actor);
-        actor.set_style(before ? `${before}; ${css}` : css);
+        const ours = dressed.get(actor);
+        ours.css = css;
+        ours.full = ours.own ? `${ours.own}; ${css}` : css;
+        actor.set_style(ours.full);
     }
 
     _restore() {
-        for (const [actor, style] of this._styled) {
+        for (const actor of [...this._styled, ...this._watched])
             this.scope.release(actor);
-            actor.set_style(style);
+        for (const actor of this._styled) {
+            const {own} = dressed.get(actor);
+            dressed.delete(actor);
+            actor.set_style(own);
         }
         this._styled.clear();
+        this._watched.clear();
     }
 
     destroy() {

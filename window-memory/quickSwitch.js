@@ -13,11 +13,11 @@ export class QuickSwitch {
         const update = () => (toggle.subtitle = settings.get_boolean('paused') ? 'Paused' : 'Remembered');
         settings.connectObject('changed::paused', update, toggle);
         update();
-        toggle.menu.setHeader(ICON, 'Window memory', 'Windows open where you left them');
-        toggle.menu.addAction('Put all windows back', () => memory.restoreAll());
-        toggle.menu.addAction('Settings', () => {
+        toggle.menu.setHeader(ICON, 'Window Memory', 'Windows open where you left them');
+        toggle.menu.addAction('Put All Windows Back', () => memory.restoreAll());
+        toggle.menu.addAction('Window Memory Settings', () => {
             Main.panel.closeQuickSettings();
-            memory.host.openPreferences();
+            memory.host.openPreferences('window-memory');
         });
         this._indicator = new SystemIndicator();
         this._indicator.quickSettingsItems.push(toggle);

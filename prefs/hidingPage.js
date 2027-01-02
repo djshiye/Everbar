@@ -3,7 +3,9 @@
 import Adw from 'gi://Adw';
 
 import {shortcutRow} from './shortcutRow.js';
-import {addReset, comboRow, group, page, resetButton, sensitiveWhen, spinRow, subpage, switchRow} from './rows.js';
+import {
+    bindReset, choiceRow, comboRow, group, page, sensitiveWhen, spinRow, subpage, switchRow, visibleWithScreens,
+} from './rows.js';
 
 export const PROXIMITY = [
     ['FOCUSED_WINDOWS', 'The window in use'],
@@ -11,36 +13,53 @@ export const PROXIMITY = [
     ['ALL_WINDOWS', 'Any window'],
 ];
 
+const FOR_WINDOWS = 'intellihide-hide-from-windows';
+const FOR_SCREEN = 'intellihide-hide-from-monitor-windows';
+
+/** One choice, stored in two switches; the one about the whole screen wins. */
+function whenRow(ctx) {
+    const {settings} = ctx;
+    const {row, set} = choiceRow({title: 'Hide the bar', subtitle: '“Always” means until you call for it'}, value => {
+        settings.set_boolean(FOR_WINDOWS, value === FOR_WINDOWS);
+        settings.set_boolean(FOR_SCREEN, value === FOR_SCREEN);
+    });
+    ctx.watch([FOR_WINDOWS, FOR_SCREEN], () => set([FOR_SCREEN, FOR_WINDOWS].find(key => settings.get_boolean(key)) ?? '', [
+        ['', 'Always'],
+        [FOR_WINDOWS, 'When a window needs the space'],
+        [FOR_SCREEN, 'When a window is on the same screen'],
+    ]));
+    bindReset(ctx, row, [FOR_WINDOWS, FOR_SCREEN], row.title);
+    return row;
+}
+
 export function hidingPage(ctx) {
     const result = page('When and how it hides', 'view-reveal-symbolic', 'hiding');
-    const on = key => [[key], s => s.get_boolean(key)];
-    const when = (widget, key) => sensitiveWhen(ctx, widget, ...on(key));
+    const when = (widget, key) => sensitiveWhen(ctx, widget, [key], s => s.get_boolean(key));
 
     const windows = group(result, 'When it hides');
-    windows.add(switchRow(ctx, 'intellihide-hide-from-windows', 'Only when a window needs the space',
-        'Otherwise the bar stays hidden until you call for it'));
-    windows.add(when(comboRow(ctx, 'intellihide-behaviour', 'Which windows it makes way for', PROXIMITY),
-        'intellihide-hide-from-windows'));
-    windows.add(switchRow(ctx, 'intellihide-hide-from-monitor-windows', 'Whenever a window is on the same screen'));
-    windows.add(switchRow(ctx, 'intellihide-only-secondary', 'Only on your other screens',
-        'The bar on the main screen always stays'));
+    windows.add(whenRow(ctx));
+    windows.add(sensitiveWhen(ctx, comboRow(ctx, 'intellihide-behaviour', 'Which windows count', PROXIMITY),
+        [FOR_WINDOWS, FOR_SCREEN], s => s.get_boolean(FOR_WINDOWS) || s.get_boolean(FOR_SCREEN)));
+    windows.add(visibleWithScreens(ctx, switchRow(ctx, 'intellihide-only-secondary', 'Only on your other screens',
+        'The bar on the main screen always stays'), 'intellihide-only-secondary'));
     windows.add(switchRow(ctx, 'intellihide-show-in-fullscreen', 'Let it show over full-screen windows'));
     windows.add(switchRow(ctx, 'intellihide-show-on-notification', 'Show it when an app has news'));
 
     const back = group(result, 'Bringing it back');
+    const both = (widget, key) => sensitiveWhen(ctx, widget, ['intellihide-use-pointer', key],
+        s => s.get_boolean('intellihide-use-pointer') && s.get_boolean(key));
     back.add(switchRow(ctx, 'intellihide-use-pointer', 'Touch the screen edge with the pointer'));
     back.add(when(switchRow(ctx, 'intellihide-use-pointer-limit-size', 'Only the stretch of edge next to the bar'),
         'intellihide-use-pointer'));
     back.add(when(switchRow(ctx, 'intellihide-use-pressure', 'Push against the edge',
         'A light touch is not enough'), 'intellihide-use-pointer'));
-    const pressure = [['intellihide-use-pointer', 'intellihide-use-pressure'],
-        s => s.get_boolean('intellihide-use-pointer') && s.get_boolean('intellihide-use-pressure')];
-    back.add(sensitiveWhen(ctx, spinRow(ctx, 'intellihide-pressure-threshold', 'How hard to push',
-        {subtitle: 'In pixels of movement', step: 10}), ...pressure));
-    back.add(sensitiveWhen(ctx, spinRow(ctx, 'intellihide-pressure-time', 'Time to push that far',
-        {subtitle: 'In milliseconds', step: 100}), ...pressure));
-    back.add(switchRow(ctx, 'intellihide-revealed-hover', 'Stay while the pointer is on it'));
-    back.add(when(switchRow(ctx, 'intellihide-revealed-hover-limit-size', 'Only along the bar’s own length'),
+    back.add(both(spinRow(ctx, 'intellihide-pressure-threshold', 'How hard to push',
+        {subtitle: 'In pixels of movement', step: 10}), 'intellihide-use-pressure'));
+    back.add(both(spinRow(ctx, 'intellihide-pressure-time', 'Time to push that far',
+        {subtitle: 'In milliseconds', step: 100}), 'intellihide-use-pressure'));
+    back.add(when(switchRow(ctx, 'intellihide-revealed-hover', 'Stay while the pointer is on it'),
+        'intellihide-use-pointer'));
+    back.add(both(switchRow(ctx, 'intellihide-revealed-hover-limit-size', 'Only along the bar’s own length'),
         'intellihide-revealed-hover'));
 
     const shortcut = group(result, 'Keyboard');
@@ -49,12 +68,10 @@ export function hidingPage(ctx) {
     const remember = new Adw.SwitchRow({
         title: 'Remember it after a restart', subtitle: 'If you kept the bar with the shortcut, it stays kept',
     });
-    const reset = resetButton(remember.title, () => ctx.settings.reset('intellihide-persisted-state'));
-    addReset(remember, reset);
     ctx.watch(['intellihide-persisted-state'], () => {
         remember.active = ctx.settings.get_int('intellihide-persisted-state') > -1;
-        reset.visible = remember.active;
     });
+    bindReset(ctx, remember, ['intellihide-persisted-state'], remember.title);
     remember.connect('notify::active', () => {
         if (remember.active !== ctx.settings.get_int('intellihide-persisted-state') > -1)
             ctx.settings.set_int('intellihide-persisted-state', remember.active ? 0 : -1);
@@ -62,7 +79,7 @@ export function hidingPage(ctx) {
     shortcut.add(remember);
 
     const timing = group(result, 'Timing', 'In milliseconds. 1000 is one second.');
-    timing.add(spinRow(ctx, 'intellihide-reveal-delay', 'Wait before showing', {step: 50}));
+    timing.add(when(spinRow(ctx, 'intellihide-reveal-delay', 'Wait before showing', {step: 50}), 'intellihide-use-pointer'));
     timing.add(spinRow(ctx, 'intellihide-close-delay', 'Wait before hiding', {step: 50}));
     timing.add(spinRow(ctx, 'intellihide-animation-time', 'Slide animation', {step: 50}));
     timing.add(spinRow(ctx, 'intellihide-enable-start-delay', 'Wait after you log in', {step: 500}));

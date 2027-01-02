@@ -21,6 +21,22 @@ t.checks(async check => {
     await t.carry(t.center(t.app('One')), [to, [to[0] + 2, to[1]]], () => (tag = t.bar.previews._tooltip?.text));
     check('dropped on Show Apps an app is unpinned', pinned(), ['Nautilus']);
     check('and it says so first', [tag, t.bar.previews._tooltip?.text !== 'Unpin'], ['Unpin', true]);
+    // The button is lit up then, for the app grid is open. It turns red all the same.
+    const isRed = () => {
+        const {red, green} = showApps._tile.get_theme_node().get_background_color();
+        return red > green + 100;
+    };
+    global.settings.set_strv('favorite-apps', ['org.gnome.Nautilus.desktop', 'org.test.One.desktop']);
+    Main.overview.showApps();
+    await t.until(() => Main.overview.visible && !Main.overview.animationInProgress);
+    await t.wait(300);
+    const before = isRed();
+    let turned = null;
+    await t.carry(t.center(t.app('One')), [to, [to[0] + 2, to[1], 300]], () => (turned = isRed()));
+    await t.wait(300);
+    check('red with the app grid open too, until it is dropped', [before, turned, isRed(), pinned()], [false, true, false, ['Nautilus']]);
+    Main.overview.hide();
+    await t.until(() => !Main.overview.visible);
     await t.carry(t.center(t.app('Three')), [to, [to[0] + 2, to[1]]]);
     check('an app that isn\'t pinned just goes back', [pinned(), names().slice(-2).sort()], [['Nautilus'], ['Three', 'Two']]);
 

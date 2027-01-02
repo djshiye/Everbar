@@ -3,6 +3,46 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [1.0.6] - 2027-01-02
+
+One round through all of Everbar, for what didn't work or look the same everywhere.
+
+**On the bar**
+
+- In a bar colour of your own, the text and icons stay readable: dark on a light bar, light on a dark one. The same goes
+  for window previews with an opacity of your own.
+- Every part of the bar has a menu now, Show Desktop too, and there are three ways to ask for it: a right-click, a
+  finger that stays, and the Menu key. The menus of the bar and of Show Apps end alike.
+- Scrolling over Show Apps, Show Desktop and the clock does what it does on the rest of the bar.
+- Show Apps lights up as the apps do, in the colours you chose. Your corners and the space between its picture and the
+  bar's edges count for it too.
+- With several screens, the clock and the status icons are the same on each. They take that bar's colours and the icon
+  size you chose, light up where you point at them, and the wheel over the volume icon changes the volume. The pointer
+  and the arrow keys go from one open menu to the next. "Same layout on every screen" goes for a new screen as well.
+- On a bar at the side, the dots for your workspaces stand below each other. Before, they spilled over onto the wallpaper.
+  The clock there is as large on a scaled screen as on any other, and fits at once when you choose larger text.
+- With GNOME's top bar kept, its own menus open right below it again, and the system menu is the last one there.
+- A clock or icon from another extension looks the same on every bar, also on one at the side.
+- On the lock screen the dots for your workspaces no longer show up in the corner.
+- The number keys switch windows when a click is set to "Previews or minimise". Before, they stopped at the first one.
+- Numbers on the icons set to "Always" are there at once, and right on every screen.
+- Closing an app's windows while the overview is open leaves it open, so you can go on. What opens a window from a menu
+  on the bar leaves it, so you see that window.
+- A file held over Activities opens the overview, as it does over Show Apps.
+- The short app menu has "New Window" for an app that isn't open.
+- A screen reader hears the name of the window where a button stands for one.
+
+**In the settings**
+
+- What makes the bar hide is one choice now, instead of two switches that got in each other's way.
+- A row that would change nothing right now is grey or not there: what needs several screens, for one. While only the
+  main screen has a bar, what you set up for the other screens stays as it is.
+- "Your own title style" for previews does nothing until you switch it on. From Dash to Panel it comes over switched on.
+- The settings of a part open on its page, and a settings window that is open already comes to the front. Before, nothing
+  happened then.
+- While the bar is switched off, its pages say so and offer to switch it on.
+- Everything has one name: "Show Apps", "Show Desktop", "Quick Settings", "status icons".
+
 ## [1.0.5] - 2026-12-29
 
 - With the bar at the bottom, the calendar, the extension menu and the menus of other extensions open as close to it as
@@ -66,6 +106,7 @@ eight parts, and each one has its own switch.
 
 **Not tried yet:** a real touchscreen.
 
+[1.0.6]: https://github.com/djshiye/Everbar/releases/tag/v1.0.6
 [1.0.5]: https://github.com/djshiye/Everbar/releases/tag/v1.0.5
 [1.0.4]: https://github.com/djshiye/Everbar/releases/tag/v1.0.4
 [1.0.3]: https://github.com/djshiye/Everbar/releases/tag/v1.0.3

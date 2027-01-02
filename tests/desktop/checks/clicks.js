@@ -1,6 +1,8 @@
 // What a click on an app does, for every choice in the settings.
 t.checks(async check => {
     await t.closeAll();
+    const pinned = global.settings.get_strv('favorite-apps');
+    global.settings.set_strv('favorite-apps', ['org.gnome.Nautilus.desktop', 'org.test.One.desktop', 'org.test.Two.desktop']);
     await t.open('One', 'a', 'b', 'c');
     await t.open('Two', 'd');
     const one = () => t.app('One'), two = () => t.app('Two');
@@ -94,7 +96,15 @@ t.checks(async check => {
     await click(two(), 2);
     check('middle click: closes the app', await t.until(() => !t.windows().some(w => w.app.includes('Two'))));
     check('a closed app stays pinned, without a mark', [!!two(), two().windows.length], [true, 0]);
+    Main.overview.show();
+    await t.until(() => Main.overview.visible && !Main.overview.animationInProgress);
+    await click(one(), 2);
+    check('in the overview too, which stays for the next one',
+        [await t.until(() => !t.windows().some(w => w.app.includes('One'))), Main.overview.visible], [true, true]);
+    Main.overview.hide();
+    await t.until(() => !Main.overview.visible);
     for (const key of ['click-action', 'middle-click-action'])
         t.reset(key);
+    global.settings.set_strv('favorite-apps', pinned);
     await t.closeAll();
 });

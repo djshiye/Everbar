@@ -14,9 +14,12 @@ import {closeWindows} from './actions.js';
 import * as Color from './color.js';
 import {allocateWithGuests} from './guests.js';
 import {contains, isVertical, placePopup} from './layout.js';
+import {onMenuWanted} from './menus.js';
 import {Peek} from './peek.js';
 import {fitPreview} from './previewSize.js';
 import {stepOf} from './scroll.js';
+import {groundFor} from './style.js';
+import {setClasses} from './styleClass.js';
 import {fontSize, oneLine} from './text.js';
 
 const GAP = 8, SLIDE = 10;
@@ -66,14 +69,12 @@ const Preview = GObject.registerClass(class EverbarPreview extends St.Button {
             popup.owner.close(o.get('window-preview-hide-immediate-click'));
             Main.activateWindow(window);
         });
-        const right = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true});
-        right.connect('recognize', () => {
-            const {x, y} = right.get_coords_abs();
-            popup.owner.windowMenu(this, x, y);
-        });
-        this.add_action(right);
+        onMenuWanted(this, (x, y) => popup.owner.windowMenu(this, x, y));
         window.connectObject(
-            'notify::title', () => (this._title.text = oneLine(window.title)),
+            'notify::title', () => {
+                this._title.text = oneLine(window.title);
+                this.accessible_name = window.title ?? app.get_name();
+            },
             'workspace-changed', () => popup.owner.showWorkspaces(),
             'size-changed', () => popup.owner.relayout(),
             'unmanaged', () => popup.owner.windowGone(this), this);
@@ -82,7 +83,8 @@ const Preview = GObject.registerClass(class EverbarPreview extends St.Button {
 
     _makeHeader(o) {
         const header = new St.BoxLayout({style_class: 'everbar-preview-header'});
-        const size = o.get('window-preview-use-custom-icon-size') ? o.get('window-preview-custom-icon-size') : 16;
+        const own = o.get('window-preview-manual-styling');
+        const size = own && o.get('window-preview-use-custom-icon-size') ? o.get('window-preview-custom-icon-size') : 16;
         const icon = this.app.create_icon_texture(size);
         icon.y_align = Clutter.ActorAlign.CENTER;
         this._title = new St.Label({
@@ -90,16 +92,15 @@ const Preview = GObject.registerClass(class EverbarPreview extends St.Button {
             x_expand: true, y_align: Clutter.ActorAlign.CENTER,
         });
         this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        const css = [];
-        if (o.get('window-preview-manual-styling') || o.isChosen('window-preview-title-font-size'))
-            css.push(fontSize(o.get('window-preview-title-font-size')));
-        const weight = o.get('window-preview-title-font-weight');
-        if (weight !== 'inherit')
-            css.push(`font-weight: ${weight}`);
-        const color = Color.safe(o.get('window-preview-title-font-color'));
-        if (color)
-            css.push(`color: ${color}`);
-        this._title.style = css.join('; ') || null;
+        if (own) {
+            const weight = o.get('window-preview-title-font-weight');
+            const color = Color.safe(o.get('window-preview-title-font-color'));
+            this._title.style = [
+                fontSize(o.get('window-preview-title-font-size')),
+                weight === 'inherit' ? '' : `font-weight: ${weight}`,
+                color && `color: ${color}`,
+            ].filter(Boolean).join('; ');
+        }
         this._close = new St.Button({
             style_class: 'everbar-preview-close', can_focus: true, accessible_name: _('Close'),
             y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: 'window-close-symbolic'}),
@@ -440,10 +441,25 @@ export class Previews {
         for (const window of this.button.windows)
             list.add_child(new Preview(this.popup, window, this.button.app));
         this.showWorkspaces();
-        const o = this.options;
-        const opacity = o.get('preview-use-custom-opacity') ? o.get('preview-custom-opacity') / 100 : null;
-        const base = opacity === null ? null : Color.parse(o.get('trans-use-custom-bg') ? o.get('trans-bg-color') : '#18191d');
-        this.popup.menu.style = base ? `background-color: ${Color.css(Color.withAlpha(base, opacity))};` : null;
+        this._paint();
+    }
+
+    /** The ground behind the pictures, for people who set how see-through it is. Its names stay readable on it. */
+    _paint() {
+        const {options: o, popup: {menu}} = this;
+        setClasses(menu, {'dark-text': false, 'light-text': false});
+        if (!o.get('preview-use-custom-opacity')) {
+            menu.style = null;
+            return;
+        }
+        const {red, green, blue} = menu.get_theme_node().get_foreground_color();
+        const theirs = Color.brightness({r: red, g: green, b: blue}) < 0.5;
+        const ground = Color.withAlpha(
+            o.get('trans-use-custom-bg') && Color.parse(o.get('trans-bg-color')) || groundFor(theirs),
+            o.get('preview-custom-opacity') / 100);
+        const dark = Color.needsDarkText(theirs, [ground]);
+        setClasses(menu, {'dark-text': dark && !theirs, 'light-text': !dark && theirs});
+        menu.style = `background-color: ${Color.css(ground)};`;
     }
 
     /** The taskbar read its windows again: the app may have opened or closed one while its pictures are up. */
@@ -599,7 +615,7 @@ export class Previews {
             this._open = this.scope.cancel(this._open);
     }
 
-    showTooltip(button, text = oneLine(button.window?.title) || button.app.get_name()) {
+    showTooltip(button, text = button.fullName) {
         this._hideTooltip();
         const {view} = button;
         const tag = new St.Label({style_class: 'dash-label everbar-tooltip', text, opacity: 0});

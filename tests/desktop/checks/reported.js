@@ -38,9 +38,13 @@ t.checks(async check => {
     // Too narrow for the time: a little smaller, but still a time.
     t.set('panel-size', 44);
     await t.wait(700);
-    const clock = view()._clock._own;
+    const clock = Main.panel.statusArea.dateMenu._clockDisplay;
     check('a narrow bar keeps the colon in the time', [/^\d+:\d+$/.test(clock.text.split('\n').at(-1)),
         clock.get_preferred_width(-1)[1] <= view().clockRoom], [true, true]);
+    clock.text = 'Jan 2  15:44';
+    await t.wait(100);
+    check('and takes no more lines than it needs', clock.text, 'Jan 2\n15:44');
+    clock.text = Main.panel.statusArea.dateMenu._clock.clock;
     t.reset('panel-size');
 
     // Pushing at the edge brings the bar out, also with another screen behind it.
@@ -205,8 +209,8 @@ t.checks(async check => {
     await t.click(t.app('One'), 3);
     await t.wait(500);
     const {_menu: menu} = t.app('One')._menu;
-    check('windows elsewhere get an item of their own', [menu._closeItem, menu._closeAllItem].map(i => [i.visible, i.label.text]),
-        [[true, 'Quit'], [true, 'Quit 2 Windows']]);
+    check('windows elsewhere get an item of their own', menu._getMenuItems().filter(i => i.visible && i.label?.text.startsWith('Quit'))
+        .map(i => i.label.text), ['Quit', 'Quit 2 Windows']);
     menu.close();
     t.reset('isolate-workspaces');
     await t.wait(400);

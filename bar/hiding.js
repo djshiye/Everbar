@@ -124,9 +124,8 @@ export class Hiding {
 
     get _menuOpen() {
         const {view} = this;
-        const active = view.panel.menuManager.activeMenu;
-        return this._menu?.isOpen || active?.isOpen || view.bar.previews.isOpenOn(view) ||
-            view.taskbar.buttons.some(b => b._menu?.isOpen) || Boolean(view.taskbar._dragged);
+        return Boolean(this._menu?.isOpen || view.openMenu || view.bar.previews.isOpenOn(view) ||
+            view.taskbar.buttons.some(b => b._menu?.isOpen) || view.taskbar._dragged);
     }
 
     // Whether pushing at the edge can bring the bar out now. A window being dragged, a game that fills the screen, an

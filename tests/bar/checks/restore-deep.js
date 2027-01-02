@@ -25,7 +25,10 @@ t.checks(async check => {
     // Start from disabled to capture pristine GNOME Shell baseline.
     if (extensionManager.lookup(uuid)?.state === 1)
         await turn(false);
-    Main.overview.hide();
+    // GNOME's dash works out its size when it is seen: the last overview may have been one with Everbar, without a dash.
+    overview.show();
+    await t.wait(500);
+    overview.hide();
     await t.until(() => !overview.visible, 3000);
     await t.wait(250);
 

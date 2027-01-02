@@ -6,9 +6,17 @@ import {extensionsPage} from './extensionsPage.js';
 import {iconsPage} from './iconsPage.js';
 import {awakePage, monitorPage, snapPage} from './partPages.js';
 import {partSettings, partSwitch} from './partSettings.js';
-import {comboRow, expanderRow, group, page, sensitiveWhen, spinRow, subpageRow, switchRow, visibleWhen} from './rows.js';
+import {
+    comboRow, expanderRow, group, openSubpage, page, sensitiveWhen, spinRow, subpageRow, switchRow, visibleWhen,
+} from './rows.js';
 import {PARTS, waitingGroup} from './waiting.js';
 import {windowsPage} from './windowsPage.js';
+
+// The parts with a page of their own.
+const PAGES = {
+    'window-memory': windowsPage, 'extension-menu': extensionsPage, 'keep-awake': awakePage, 'window-snap': snapPage,
+    'system-monitor': monitorPage, 'desktop-icons': iconsPage,
+};
 
 const part = id => PARTS.find(p => p.id === id);
 const isPartOn = id => s => !s.get_strv('parts-off').includes(id);
@@ -51,7 +59,7 @@ function areas(ctx) {
         onOff('clock-menu', 'Show the clock'),
         choice('clock-menu-position', 'Place of the clock', [[2, 'Left'], [0, 'Centre'], [1, 'Right']]),
         spinRow(ctx, 'clock-menu-position-offset', 'Things before the clock', {subtitle: 'How many go first on that side'}),
-        onOff('quick-settings', 'Show the system menu'),
+        onOff('quick-settings', 'Show Quick Settings'),
         choice('startup-status', 'After you log in, show', [[0, 'The desktop'], [1, 'The overview']]),
     ]];
     const dock = ['GNOME’s dock', 'The row of apps in the overview', [
@@ -59,10 +67,10 @@ function areas(ctx) {
         choice('dash-icon-size', 'Icon size', pixels(DASH_SIZES, 'As they fit')),
         onOff('dash-separator', 'Line between pinned and running apps'),
         onOff('dash-app-running', 'Dot under running apps'),
-        onOff('show-apps-button', 'Show apps button'),
+        onOff('show-apps-button', 'Show Apps button'),
     ]];
     return {topBar, dock, others: [
-        ['Status icons', 'Beside the clock and the system menu', [
+        ['Status icons', 'Beside the clock and Quick Settings', [
             onOff('keyboard-layout', 'Keyboard layout'),
             onOff('accessibility-menu', 'Accessibility menu'),
             onOff('power-icon', 'Battery and power'),
@@ -75,7 +83,7 @@ function areas(ctx) {
             onOff('weather', 'Weather'),
             onOff('invert-calendar-column-items', 'Turn the order around', 'Clocks and events above, the date below'),
         ]],
-        ['System menu', 'The buttons for quick settings', [
+        ['Quick Settings', 'The buttons in that menu', [
             onOff('quick-settings-dark-mode', 'Dark Style'),
             onOff('quick-settings-night-light', 'Night Light'),
             onOff('quick-settings-do-not-disturb', 'Do Not Disturb'),
@@ -140,43 +148,45 @@ function areas(ctx) {
 export function desktopPage(ctx) {
     const result = page('Desktop', 'user-desktop-symbolic', 'desktop');
     result.add(waitingGroup(ctx, PARTS.map(p => p.id).filter(id => id !== 'bar')));
+    const made = new Map();
+    const pageOf = id => {
+        if (!made.has(id))
+            made.set(id, PAGES[id](ctx.withSettings(partSettings(ctx, id))));
+        return made.get(id);
+    };
     /** A part's switch, and a row that opens its settings. */
-    const addPart = (box, id, title, subtitle, makePage) => {
-        const settings = partSettings(ctx, id);
+    const addPart = (box, id, title, subtitle) => {
         box.add(partSwitch(ctx, part(id)));
-        box.add(sensitiveWhen(ctx, subpageRow(ctx, title, subtitle, () => makePage(ctx.withSettings(settings))),
-            ['parts-off'], isPartOn(id)));
+        box.add(sensitiveWhen(ctx, subpageRow(ctx, title, subtitle, () => pageOf(id)), ['parts-off'], isPartOn(id)));
     };
 
-    const memory = partSettings(ctx, 'window-memory');
     const windows = group(result, 'Windows');
-    windows.add(partSwitch(ctx, part('window-memory')));
-    let details = null;
-    const makeDetails = () => (details ??= windowsPage(ctx.withSettings(memory)));
-    windows.add(sensitiveWhen(ctx, subpageRow(ctx, 'What comes back', 'And for which apps and windows', makeDetails),
-        ['parts-off'], isPartOn('window-memory')));
-    addPart(windows, 'window-snap', 'How windows snap', 'Corners, zones and keys', snapPage);
-    // "More settings" in a window's menu asks for one app or rule.
+    addPart(windows, 'window-memory', 'What comes back', 'And for which apps and windows');
+    addPart(windows, 'window-snap', 'How windows snap', 'Corners, zones and keys');
+    addPart(group(result, 'Files'), 'desktop-icons', 'How the icons look', 'Size, order, Home and Trash');
+    const computer = group(result, 'Computer');
+    addPart(computer, 'keep-awake', 'When it stays awake', 'The screen, full-screen apps and keys');
+    addPart(computer, 'system-monitor', 'What it shows', 'Processor, memory, temperature and network');
+    addPart(group(result, 'Extensions'), 'extension-menu', 'What is in the menu', 'Its buttons, and which extensions it lists');
+
+    // A part's own menu asks for its page, and "More Settings" in a window's menu for one app or rule.
+    const memory = partSettings(ctx, 'window-memory');
     ctx.withSettings(memory).watch(['request'], () => {
-        const [, name] = memory.get_string('request').match(/^show:(.*)$/s) ?? [];
-        if (name === undefined)
+        const [, kind, name] = memory.get_string('request').match(/^(page|show):(.*)$/s) ?? [];
+        if (!kind)
             return;
         memory.reset('request');
+        const id = kind === 'show' ? 'window-memory' : name;
+        if (!Object.hasOwn(PAGES, id))
+            return;
         GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             ctx.window.visible_page_name = 'desktop';
-            if (!details?.get_mapped())
-                ctx.window.push_subpage(makeDetails());
-            details.showRule(name);
+            openSubpage(ctx, pageOf(id));
+            if (kind === 'show')
+                pageOf(id).showRule(name);
             return GLib.SOURCE_REMOVE;
         });
     });
-
-    addPart(group(result, 'Files'), 'desktop-icons', 'How the icons look', 'Size, order, Home and Trash', iconsPage);
-    const computer = group(result, 'Computer');
-    addPart(computer, 'keep-awake', 'When it stays awake', 'The screen, full-screen apps and keys', awakePage);
-    addPart(computer, 'system-monitor', 'What it shows', 'Processor, memory, temperature and network', monitorPage);
-    addPart(group(result, 'Extensions'), 'extension-menu', 'What is in the menu', 'Its buttons, and which extensions it lists',
-        extensionsPage);
 
     const tweaks = group(result, 'GNOME');
     tweaks.add(partSwitch(ctx, part('desktop-tweaks')));
@@ -188,9 +198,10 @@ export function desktopPage(ctx) {
         return area;
     };
     // With Everbar's bar on, that bar's own pages have these.
-    visibleWhen(ctx, add(topBar), ['parts-off', 'parts-waiting'], s =>
-        !isPartOn('bar')(s) || s.get_strv('parts-waiting').some(w => w.startsWith('bar=')));
-    visibleWhen(ctx, add(dock), ['parts-off', 'stockgs-keep-dash'], s => !isPartOn('bar')(s) || s.get_boolean('stockgs-keep-dash'));
+    const noBar = s => !isPartOn('bar')(s) || s.get_strv('parts-waiting').some(w => w.startsWith('bar='));
+    visibleWhen(ctx, add(topBar), ['parts-off', 'parts-waiting'], noBar);
+    visibleWhen(ctx, add(dock), ['parts-off', 'parts-waiting', 'stockgs-keep-dash'],
+        s => noBar(s) || s.get_boolean('stockgs-keep-dash'));
     others.forEach(add);
     return result;
 }

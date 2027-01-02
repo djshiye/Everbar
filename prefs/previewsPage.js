@@ -4,15 +4,16 @@ import {WEIGHTS} from './appsPage.js';
 import {
     colorRow, comboRow, expanderRow, group, page, sensitiveWhen, spinRow, switchRow, visibleWhen,
 } from './rows.js';
+import {addBarNotices} from './waiting.js';
 
 export function previewsPage(ctx) {
-    const {settings} = ctx;
     const result = page('Previews', 'focus-windows-symbolic', 'previews');
     const shownWhen = (widget, key) => visibleWhen(ctx, widget, [key], s => s.get_boolean(key));
     const onlyWithPreviews = widget =>
         sensitiveWhen(ctx, widget, ['show-window-previews'], s => s.get_boolean('show-window-previews'));
     const ms = {subtitle: 'In milliseconds', step: 50};
 
+    addBarNotices(ctx, result);
     const main = group(result, 'Window previews');
     main.add(switchRow(ctx, 'show-window-previews', 'Show previews when you point at an app'));
 
@@ -34,15 +35,17 @@ export function previewsPage(ctx) {
     shape.add_row(spinRow(ctx, 'window-preview-aspect-ratio-y', 'Shape: height'));
     shape.add_row(spinRow(ctx, 'window-preview-padding', 'Space around a preview', {subtitle: 'In pixels'}));
     size.add(shape);
-    size.add(switchRow(ctx, 'preview-use-custom-opacity', 'Your own background opacity'));
-    size.add(shownWhen(spinRow(ctx, 'preview-custom-opacity', 'Background opacity', {subtitle: 'In percent', step: 5}),
+    size.add(switchRow(ctx, 'preview-use-custom-opacity', 'Your own opacity'));
+    size.add(shownWhen(spinRow(ctx, 'preview-custom-opacity', 'Opacity', {subtitle: 'In percent. 0 is fully see-through', step: 5}),
         'preview-use-custom-opacity'));
 
     const title = onlyWithPreviews(group(result, 'Titles'));
     title.add(switchRow(ctx, 'window-preview-show-title', 'Show window titles'));
     const places = [['TOP', 'Above the preview'], ['BOTTOM', 'Below the preview']];
-    title.add(comboRow(ctx, 'window-preview-title-position', 'Title and close button', places));
-    title.add(switchRow(ctx, 'window-preview-manual-styling', 'Your own title style'));
+    const withTitles = widget =>
+        sensitiveWhen(ctx, widget, ['window-preview-show-title'], s => s.get_boolean('window-preview-show-title'));
+    title.add(withTitles(comboRow(ctx, 'window-preview-title-position', 'Title and close button', places)));
+    title.add(withTitles(switchRow(ctx, 'window-preview-manual-styling', 'Your own title style')));
     const style = expanderRow('Title style');
     style.add_row(colorRow(ctx, 'window-preview-title-font-color', 'Text colour', {alpha: true}));
     style.add_row(spinRow(ctx, 'window-preview-title-font-size', 'Text size', {subtitle: 'In pixels'}));
@@ -51,7 +54,7 @@ export function previewsPage(ctx) {
     style.add_row(sensitiveWhen(ctx,
         spinRow(ctx, 'window-preview-custom-icon-size', 'Icon size', {subtitle: 'In pixels'}),
         ['window-preview-use-custom-icon-size'], s => s.get_boolean('window-preview-use-custom-icon-size')));
-    title.add(shownWhen(style, 'window-preview-manual-styling'));
+    title.add(withTitles(shownWhen(style, 'window-preview-manual-styling')));
 
     const peek = onlyWithPreviews(group(result, 'Peek'));
     peek.add(switchRow(ctx, 'peek-mode', 'Peek at a window',

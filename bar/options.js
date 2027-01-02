@@ -11,7 +11,6 @@ export const THEMED = {
     'highlight-appicon-pressed-background-color': 'rgba(255,255,255,0.18)',
     'focus-highlight-color': '#ffffff',
     'focus-highlight-opacity': 10,
-    'window-preview-title-font-size': 14,
 };
 
 export class Options {

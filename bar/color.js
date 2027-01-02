@@ -35,8 +35,28 @@ export function safe(text) {
     return c ? css(c) : '';
 }
 
+/** `top` painted over `under`. */
+export function over(top, under) {
+    const a = top.a + under.a * (1 - top.a);
+    const mix = k => (a ? Math.round((top[k] * top.a + under[k] * under.a * (1 - top.a)) / a) : 0);
+    return {r: mix('r'), g: mix('g'), b: mix('b'), a};
+}
+
 /** 0 (black) to 1 (white), as the eye sees it. */
 export const brightness = c => (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+
+/**
+ * Whether the text on something painted in `colors` (one, or the ends of a gradient) has to be dark. wantsDark: what
+ * the theme has there; it stays unless it could hardly be read. behind: how bright it is under the paint. Where that
+ * shows more than the paint does, nobody can say, and the theme is right.
+ */
+export function needsDarkText(wantsDark, colors, behind = 0.5) {
+    const average = of => colors.reduce((sum, c) => sum + of(c), 0) / colors.length;
+    if (average(c => c.a) < 0.3)
+        return wantsDark;
+    const seen = average(c => brightness(c) * c.a + behind * (1 - c.a));
+    return wantsDark ? seen >= 0.45 : seen > 0.55;
+}
 
 /** The strongest colour of an icon: pixels as bytes, `channels` per pixel, `stride` bytes per row. */
 export function dominant(pixels, width, height, channels, stride) {

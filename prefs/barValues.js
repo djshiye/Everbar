@@ -14,19 +14,23 @@ const VALUES = {
     },
     length: {key: 'panel-lengths', valid: Model.isLength, def: 100},
     anchor: {key: 'panel-anchors', valid: Model.isAnchor, def: 'MIDDLE'},
-    elements: {key: 'panel-element-positions', valid: Model.isElements, def: Model.DEFAULT_ELEMENTS},
+    elements: {key: 'panel-element-positions'},
 };
 
+export const mainScreen = ctx => Model.primaryScreen(ctx.screens, ctx.settings.get_string('primary-monitor'));
+
 /** The screen whose values are shown: the chosen one, else the main one. */
-export function shownScreen(ctx) {
-    return ctx.scope ?? Model.primaryScreen(ctx.screens, ctx.settings.get_string('primary-monitor'));
-}
+const shownScreen = ctx => ctx.scope ?? mainScreen(ctx);
+
+/** Whether every screen has the main one's things on its bar. */
+export const sameLayout = ctx => ctx.settings.get_boolean('panel-element-positions-monitors-sync');
 
 function readFor(ctx, what, screen, read = key => ctx.settings.get_value(key)) {
     const v = VALUES[what];
-    const value = Model.readScreen(read(v.key).unpack(), screen,
-        v.fallbackKey ? read(v.fallbackKey).unpack() : v.def, v.valid);
-    return what === 'elements' ? Model.cleanElements(value) : value;
+    const text = read(v.key).unpack();
+    if (what === 'elements')
+        return Model.readElements(text, screen, {everywhere: sameLayout(ctx), main: mainScreen(ctx)});
+    return Model.readScreen(text, screen, v.fallbackKey ? read(v.fallbackKey).unpack() : v.def, v.valid);
 }
 
 /** What it is until someone changes it. The system can have defaults of its own for these, as Elite does. */
@@ -62,10 +66,9 @@ export function valueChanged(ctx, what, screen = ctx.scope) {
     return screens.some(s => !Model.same(readFor(ctx, what, s), defaultFor(ctx, what, s)));
 }
 
+/** Whether a screen has something other than the first one. */
+export const differ = (ctx, whats = Object.keys(VALUES)) => whats.some(what => ctx.screens.some(s =>
+    !Model.same(readFor(ctx, what, s), readFor(ctx, what, ctx.screens[0]))));
+
 /** True when "All screens" is chosen but the screens don't agree. */
-export function screensDiffer(ctx, whats) {
-    if (ctx.scope || ctx.screens.length < 2)
-        return false;
-    return whats.some(what => ctx.screens.some(s =>
-        !Model.same(readFor(ctx, what, s), readFor(ctx, what, ctx.screens[0]))));
-}
+export const screensDiffer = (ctx, whats) => !ctx.scope && differ(ctx, whats);

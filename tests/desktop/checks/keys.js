@@ -2,6 +2,8 @@
 t.checks(async check => {
     await t.closeAll();
     await t.move(960, 300);
+    // GNOME's own keys go by this list, whatever a check before this one left there.
+    global.settings.set_strv('favorite-apps', ['org.gnome.Nautilus', 'org.gnome.Ptyxis', 'org.test.One', 'org.test.Two'].map(id => `${id}.desktop`));
     await t.open('One', 'a', 'b');
     await t.open('Two', 'c');
     t.set('hot-keys', true);
@@ -58,6 +60,20 @@ t.checks(async check => {
     await t.scroll(-1);
     await t.wait(400);
     check('and back', desk(), 0);
+    for (const [name, actor] of [['Show Apps', t.view().showApps], ['Show Desktop', t.view().desktopButton], ['the clock', Main.panel.statusArea.dateMenu]]) {
+        await t.over(actor);
+        await t.scroll(1);
+        await t.wait(400);
+        const there = desk();
+        await t.scroll(-1);
+        await t.wait(400);
+        check(`so does the wheel over ${name}`, [there, desk()], [1, 0]);
+    }
+    await t.over(Main.panel.statusArea.quickSettings);
+    await t.scroll(1);
+    await t.wait(400);
+    check('over Quick Settings it is GNOME\'s: the volume', desk(), 0);
+    await t.move(960, t.box(t.view().panelBox)[1] + 20);
     t.set('scroll-panel-action', 'NOTHING');
     await t.scroll(1);
     await t.wait(300);

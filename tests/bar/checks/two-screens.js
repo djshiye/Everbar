@@ -167,17 +167,21 @@ t.checks(async check => {
     await t.wait(400);
 
     // ---- 10. Mixed per-screen orientations (screen 0 BOTTOM, screen 1 LEFT) ----
+    // With the day of the week, or the date fits in one line for some days of the month.
+    const look = new imports.gi.Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+    look.set_boolean('clock-show-weekday', true);
     t.set('panel-positions', JSON.stringify({[id0]: 'BOTTOM', [id1]: 'LEFT'}));
     await t.wait(500);
     const clockOn = i => t.box(t.view(i).panel.statusArea.dateMenu.get_first_child());
-    const clockText = () => t.view(1).panel.statusArea.dateMenu.get_first_child().text;
+    const clockText = () => t.view(1).mirrors.dateMenu.copyOf(Main.panel.statusArea.dateMenu._clockDisplay).text;
     const [cx, , cw, ch] = clockOn(1), [sx, , sw] = t.box(t.view(1).panel);
     check('a bar at the side of screen 1 has a clock that stands and fits, though screen 0 has one that lies',
-        [ch > cw, cx >= sx && cx + cw <= sx + sw, clockText()?.split('\n').length > 2], [true, true, true]);
+        [ch > cw, cx >= sx && cx + cw <= sx + sw, clockText().split('\n').length > 2], [true, true, true]);
     t.set('panel-positions', JSON.stringify({[id0]: 'LEFT', [id1]: 'BOTTOM'}));
     await t.wait(500);
-    check('and the other way round', [clockOn(1)[2] > clockOn(1)[3], clockText()?.includes('\n')], [true, false]);
+    check('and the other way round', [clockOn(1)[2] > clockOn(1)[3], clockText().includes('\n')], [true, false]);
     t.reset('panel-positions');
+    look.reset('clock-show-weekday');
     await t.wait(400);
 
     // Final clean disable verification on 2 screens

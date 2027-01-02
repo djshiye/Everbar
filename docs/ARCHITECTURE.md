@@ -22,7 +22,7 @@ All settings are under `/org/gnome/shell/extensions/everbar/`.
 The part's folder is in the root of this repository and has:
 
 - `index.js`, which exports the class. `new Part(settings, host)`, then `enable()` and `disable()`. `host` has
-  `runs(id)`, whether another part is on, and `openPreferences()`.
+  `runs(id)`, whether another part is on, and `openPreferences(id)`, the settings window on the page of that part.
   `disable()` leaves GNOME exactly as it was before `enable()`. Both are called many times in one session, because
   GNOME turns extensions off for the lock screen.
 - `importSettings.js`, which exports `importSettings(settings)`: brings over the settings of the extension the part
@@ -39,9 +39,12 @@ after the person has allowed that file.
 Beside the parts:
 
 - `icons/`: our own symbolic icons, for what GNOME has none for.
-- `shared/`: what more than one part uses. `scope.js` keeps everything that has to be let go of again.
+- `shared/`: what more than one part uses. `scope.js` keeps everything that has to be let go of again. `preferences.js`
+  opens settings windows: GNOME shows one at a time and ignores who asks for another, so an open one comes to the front.
 - `schemas/`: all settings, with a path under `/org/gnome/shell/extensions/everbar/`.
-- `prefs/`: the settings window. Every setting has a row there, and `tests/prefs/keys.test.js` checks that.
+- `prefs/`: the settings window. Every setting has a row there, and `tests/prefs/keys.test.js` checks that. GNOME can't
+  tell it which page to open, so window memory's setting `request` does (`page:PART`). A row that changes nothing right
+  now is grey, or not there.
 - `tests/`: `tests/<part>/` for what runs without GNOME, `tests/desktop/` for a real desktop. See `docs/BAR.md`.
 
 Code for GNOME Shell (`index.js`) and code without any GNOME imports (which the tests run on their own) are in

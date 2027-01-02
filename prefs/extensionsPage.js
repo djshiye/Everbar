@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
 import {APPS, WEBSITE, toggled} from '../extension-menu/list.js';
-import {actionRow, comboRow, group, page, resetButton, sensitiveWhen, subpage, switchRow} from './rows.js';
+import {actionRow, comboRow, group, isChanged, page, resetButton, sensitiveWhen, subpage, switchRow} from './rows.js';
 
 const KEYS = [
     ['Search', 'Type'],
@@ -51,7 +51,7 @@ function listGroup(ctx, result) {
     const reset = resetButton('Extensions in the menu', () => settings.reset(key));
     list.header_suffix = reset;
     ctx.watch([key], () => {
-        reset.visible = settings.get_user_value(key) !== null;
+        reset.visible = isChanged(settings, key);
     });
     readExtensions(extensions => {
         for (const [uuid, title] of extensions) {
@@ -72,7 +72,7 @@ function listGroup(ctx, result) {
 
 export function extensionsPage(ctx) {
     const {settings} = ctx;
-    const result = page('What is in the menu', 'application-x-addon-symbolic', 'extensions');
+    const result = page('Extension menu', 'application-x-addon-symbolic', 'extensions');
 
     const beside = group(result, 'Beside each extension');
     beside.add(comboRow(ctx, 'button-icon', 'Button', [[0, 'Settings'], [1, 'Remove'], [2, 'Website']]));
@@ -97,5 +97,5 @@ export function extensionsPage(ctx) {
         row.add_suffix(new Gtk.Label({label: text, css_classes: ['dim-label']}));
         keys.add(row);
     }
-    return subpage('What is in the menu', result);
+    return subpage('Extension menu', result);
 }

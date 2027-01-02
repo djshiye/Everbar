@@ -6,8 +6,9 @@ import {commandList} from './commandList.js';
 import {parseMenuEntries} from '../shared/model.js';
 import {shortcutRow} from './shortcutRow.js';
 import {
-    comboRow, expanderRow, group, page, sensitiveWhen, spinRow, switchRow,
+    bindReset, choiceRow, comboRow, expanderRow, group, page, sensitiveWhen, spinRow, switchRow, visibleWithScreens,
 } from './rows.js';
+import {addBarNotices} from './waiting.js';
 
 const CLICKS = [
     ['CYCLE-MIN', 'Switch, then minimise'],
@@ -25,16 +26,30 @@ const SCROLLS = [
     ['CYCLE_WINDOWS', 'Switch windows'],
     ['SWITCH_WORKSPACE', 'Switch workspace'],
     ['CHANGE_VOLUME', 'Change the volume'],
-    ['PASS_THROUGH', 'Leave it to GNOME'],
     ['NOTHING', 'Do nothing'],
 ];
+// On an app this leaves the scrolling to the bar. The bar has nobody to leave it to: there it is "Do nothing".
+const PASS = 'PASS_THROUGH';
 
 const TITLES = 'show-apps-button-context-menu-titles';
 const COMMANDS = 'show-apps-button-context-menu-commands';
 
+function barScrollRow(ctx) {
+    const {settings} = ctx;
+    const key = 'scroll-panel-action';
+    const {row, set} = choiceRow({title: 'Scrolling on the bar'}, value => settings.set_string(key, value));
+    ctx.watch([key], () => {
+        const action = settings.get_string(key);
+        set(action === PASS ? 'NOTHING' : action, SCROLLS);
+    });
+    bindReset(ctx, row, [key], row.title);
+    return row;
+}
+
 export function clicksPage(ctx) {
     const {settings} = ctx;
     const result = page('Clicks & keys', 'input-mouse-symbolic', 'clicks');
+    addBarNotices(ctx, result);
 
     const clicks = group(result, 'Clicking an app');
     clicks.add(comboRow(ctx, 'click-action', 'Click', CLICKS, 'What clicking a running app does'));
@@ -45,14 +60,20 @@ export function clicksPage(ctx) {
     clicks.add(others);
 
     const scrolling = group(result, 'Scrolling');
-    scrolling.add(comboRow(ctx, 'scroll-icon-action', 'Scrolling on an app', SCROLLS));
-    scrolling.add(comboRow(ctx, 'scroll-panel-action', 'Scrolling on the bar', SCROLLS));
+    const actions = ['scroll-icon-action', 'scroll-panel-action'];
+    const isOneOf = (...some) => key => some.includes(settings.get_string(key));
+    scrolling.add(comboRow(ctx, 'scroll-icon-action', 'Scrolling on an app', [[PASS, 'Same as on the bar'], ...SCROLLS]));
+    scrolling.add(barScrollRow(ctx));
     const fine = expanderRow('Scrolling details');
-    fine.add_row(spinRow(ctx, 'scroll-icon-delay', 'Pause between steps on an app',
-        {subtitle: 'In milliseconds', step: 50}));
-    fine.add_row(spinRow(ctx, 'scroll-panel-delay', 'Pause between steps on the bar',
-        {subtitle: 'In milliseconds', step: 50}));
-    fine.add_row(switchRow(ctx, 'scroll-panel-show-ws-popup', 'Show the workspace pop-up'));
+    for (const [key, action, title] of [
+        ['scroll-icon-delay', actions[0], 'Pause between steps on an app'],
+        ['scroll-panel-delay', actions[1], 'Pause between steps on the bar'],
+    ]) {
+        fine.add_row(sensitiveWhen(ctx, spinRow(ctx, key, title, {subtitle: 'In milliseconds', step: 50}),
+            [action], () => !isOneOf(PASS, 'NOTHING')(action)));
+    }
+    fine.add_row(sensitiveWhen(ctx, switchRow(ctx, 'scroll-panel-show-ws-popup', 'Show the workspace pop-up',
+        'When scrolling switches workspaces'), actions, () => actions.some(isOneOf('SWITCH_WORKSPACE'))));
     scrolling.add(fine);
 
     const numbers = group(result, 'Number keys');
@@ -71,12 +92,19 @@ export function clicksPage(ctx) {
     keys.add_row(shortcutRow(ctx, 'shortcut', 'Shortcut to show the numbers'));
     keys.add_row(spinRow(ctx, 'shortcut-timeout', 'How long after that shortcut',
         {subtitle: 'In milliseconds', step: 100}));
-    keys.add_row(switchRow(ctx, 'shortcut-overlay-on-secondary', 'Show the numbers on every screen'));
+    // Bars that each have their own windows always show their numbers, if any does. A hidden one still has to come out.
+    const haveAnyway = s => s.get_string('hotkeys-overlay-combo') === 'ALWAYS' && s.get_boolean('isolate-monitors') && !s.get_boolean('intellihide');
+    keys.add_row(visibleWithScreens(ctx, sensitiveWhen(ctx,
+        switchRow(ctx, 'shortcut-overlay-on-secondary', 'Show the numbers on every screen'),
+        ['multi-monitors', 'hotkeys-overlay-combo', 'isolate-monitors', 'intellihide'],
+        s => s.get_boolean('multi-monitors') && !haveAnyway(s))));
     numbers.add(sensitiveWhen(ctx, keys, ['hot-keys'], s => s.get_boolean('hot-keys')));
 
     const menus = group(result, 'App menus', 'What you get when you right-click an app.');
-    menus.add(switchRow(ctx, 'secondarymenu-contains-appmenu', 'Include the app’s own menu items'));
-    menus.add(switchRow(ctx, 'secondarymenu-contains-showdetails', 'Include “App Details”'));
+    const items = 'secondarymenu-contains-appmenu';
+    menus.add(switchRow(ctx, items, 'Include the app’s own menu items', 'Off: just “Quit”, and “New Window” for an app that isn’t open'));
+    menus.add(sensitiveWhen(ctx, switchRow(ctx, 'secondarymenu-contains-showdetails', 'Include “App Details”'),
+        [items], s => s.get_boolean(items)));
 
     const own = new Adw.PreferencesGroup({
         title: 'Your items in the bar’s menu', description: 'Right-click an empty part of the bar to see them.',
@@ -96,12 +124,12 @@ export function clicksPage(ctx) {
 
     // Stored as two lists side by side: the names and the commands.
     const apps = new Adw.PreferencesGroup({
-        title: 'Your items in the Show apps button’s menu', description: 'Right-click the button to see them.',
+        title: 'Your items in the Show Apps button’s menu', description: 'Right-click the button to see them.',
     });
     result.add(apps);
     apps.set_header_suffix(commandList(ctx, {
         keys: [TITLES, COMMANDS],
-        title: 'Your items in the Show apps button’s menu',
+        title: 'Your items in the Show Apps button’s menu',
         add: row => apps.add(row),
         remove: row => apps.remove(row),
         read: () => {

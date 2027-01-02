@@ -8,21 +8,20 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as CtrlAltTab from 'resource:///org/gnome/shell/ui/ctrlAltTab.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Scope} from '../shared/scope.js';
 import * as Model from '../shared/model.js';
-import {setClass, setClasses} from './styleClass.js';
+import {setClass, setClasses, settle} from './styleClass.js';
 import {arrange, isVertical, placeBar} from './layout.js';
 import {BarStyle} from './style.js';
 import {DesktopButton} from './desktopButton.js';
 import {Hiding} from './hiding.js';
 import {MirrorButton} from './mirror.js';
 import {ShowApps} from './showApps.js';
+import {Standing} from './standing.js';
 import {Taskbar} from './taskbar.js';
 import {TrayStyle} from './tray.js';
-import {VerticalClock} from './verticalClock.js';
-import {barMenu} from './menus.js';
+import {barMenu, onMenuWanted} from './menus.js';
 import {scrollBar} from './scroll.js';
 
 const VERTICAL = Clutter.Orientation.VERTICAL, HORIZONTAL = Clutter.Orientation.HORIZONTAL;
@@ -32,8 +31,9 @@ const ROLES = {activitiesButton: 'activities', dateMenu: 'dateMenu', systemMenu:
 
 export const LAYOUT_KEYS = [
     'panel-position', 'panel-positions', 'panel-size', 'panel-sizes', 'panel-lengths', 'panel-anchors',
-    'panel-element-positions', 'panel-top-bottom-margins', 'panel-side-margins', 'panel-top-bottom-padding',
-    'panel-side-padding', 'show-window-titles', 'group-apps-label-max-width',
+    'panel-element-positions', 'panel-element-positions-monitors-sync', 'panel-top-bottom-margins',
+    'panel-side-margins', 'panel-top-bottom-padding', 'panel-side-padding', 'show-window-titles',
+    'group-apps-label-max-width',
 ];
 
 /** The bar on a screen that isn't GNOME's main one: built like GNOME's, so extensions can add icons to it. */
@@ -42,7 +42,8 @@ const SidePanel = GObject.registerClass(class EverbarPanel extends St.Widget {
         super._init({name: 'panel', reactive: true});
         this.view = view;
         this.statusArea = {};
-        this.menuManager = new PopupMenu.PopupMenuManager(this);
+        // One for all bars: only one menu is open at a time, and from there the pointer opens the next one.
+        this.menuManager = Main.panel.menuManager;
         this._leftBox = new St.BoxLayout({name: 'panelLeft'});
         this._centerBox = new St.BoxLayout({name: 'panelCenter'});
         this._rightBox = new St.BoxLayout({name: 'panelRight'});
@@ -51,6 +52,8 @@ const SidePanel = GObject.registerClass(class EverbarPanel extends St.Widget {
         Main.overview.connectObject(
             'showing', () => this.add_style_pseudo_class('overview'),
             'hiding', () => this.remove_style_pseudo_class('overview'), this);
+        if (Main.overview.visibleTarget)
+            this.add_style_pseudo_class('overview');
     }
 
     vfunc_allocate(box) {
@@ -87,24 +90,29 @@ export class BarPanel {
             this.panelBox = new St.BoxLayout({name: 'panelBox', orientation: VERTICAL});
             this.panel = new SidePanel(this);
             this.panelBox.add_child(this.panel);
+        }
+        // Before there is anything on it: St works out the looks of all of that again when the bar's classes change.
+        this.style = new BarStyle(this);
+        this._readPlace();
+        this._setClasses();
+        this.taskbar = new Taskbar(this);
+        this.showApps = new ShowApps(this);
+        this.desktopButton = new DesktopButton(this);
+        for (const own of [this.taskbar, this.showApps, this.desktopButton]) {
+            settle(own);
+            this.panel.add_child(own);
+        }
+        this.mirrors = {};
+        if (!main) {
+            this._mirror();
+            settle(this.panelBox);
             // Placed before GNOME looks at it: a strip without a place would reserve the wrong edge.
-            this._readPlace();
             this._place();
             Main.layoutManager.addChrome(this.panelBox, {affectsStruts: true, trackFullscreen: true});
             // Ctrl+Alt+Tab reaches this bar too.
             Main.ctrlAltTabManager.addGroup(this.panel, `${_('Top Bar')} ${this.screen.index + 1}`, 'shell-focus-top-bar-symbolic',
                 {sortGroup: CtrlAltTab.SortGroup.TOP});
         }
-
-        this.taskbar = new Taskbar(this);
-        this.showApps = new ShowApps(this);
-        this.desktopButton = new DesktopButton(this);
-        for (const own of [this.taskbar, this.showApps, this.desktopButton])
-            this.panel.add_child(own);
-        this.mirrors = {};
-        if (!main)
-            this._mirror();
-        this.style = new BarStyle(this);
         this.tray = new TrayStyle(this);
         this.hiding = new Hiding(this);
 
@@ -137,6 +145,11 @@ export class BarPanel {
         return this._size;
     }
 
+    /** What is left of it for the things on it, between the paddings. */
+    get room() {
+        return this._size - 2 * this.options.get('panel-top-bottom-padding');
+    }
+
     /** How thick the bar is: at the side it makes room for the titles of windows. */
     get thickness() {
         const {options: o, _size: size} = this;
@@ -153,25 +166,30 @@ export class BarPanel {
         this._size = read('panel-sizes', options.get('panel-size'), Model.isSize);
         this.length = read('panel-lengths', 100, Model.isLength);
         this.anchor = read('panel-anchors', 'MIDDLE', Model.isAnchor);
-        this.elements = Model.cleanElements(read('panel-element-positions', null, Model.isElements));
+        this.elements = Model.readElements(options.get('panel-element-positions'), screen,
+            {everywhere: options.get('panel-element-positions-monitors-sync'), main: this.bar.mainScreen});
+    }
+
+    _setClasses() {
+        setClasses(this.panel, {
+            everbar: true,
+            ...Object.fromEntries(Model.EDGES.map(e => [`everbar-${e.toLowerCase()}`, e === this.edge])),
+            ...this.style.classes,
+        });
     }
 
     /** Reads where the bar goes and what is on it, and puts it there. */
     configure() {
         const before = this.edge;
         this._readPlace();
-        setClasses(this.panel, {
-            everbar: true,
-            ...Object.fromEntries(Model.EDGES.map(e => [`everbar-${e.toLowerCase()}`, e === this.edge])),
-            ...this.style.classes,
-        });
+        this._setClasses();
         const orientation = this.vertical ? VERTICAL : HORIZONTAL;
         for (const box of Object.values(BOXES)) {
             this.panel[box].orientation = orientation;
             setClass(this.panel[box], 'vertical', this.vertical);
         }
         this._setItems();
-        this._setVerticalClock();
+        this._setStanding();
         this.taskbar.configure();
         this.showApps.configure();
         this.desktopButton.configure();
@@ -180,9 +198,9 @@ export class BarPanel {
         this.tray.update();
         this.hiding.configure();
         this.panel.queue_relayout();
-        if (before && before !== this.edge) {
+        if (before !== this.edge) {
             // An open menu would stay where the bar was.
-            this.panel.menuManager.activeMenu?.close();
+            this.openMenu?.close();
             this.bar.emitChanged();
         }
     }
@@ -192,12 +210,13 @@ export class BarPanel {
         if (!monitor)
             return;     // the screen is going away; the bars are built again in a moment
         this.monitor = monitor;
+        this._standing?.update();       // how long the bar gets depends on it
         const s = this.scale, {options} = this;
         this.geometry = placeBar(monitor, {
             edge: this.edge,
             size: this.thickness * s,
             length: this.length,
-            content: this.length === -1 && this.taskbar ? this._contentLength() : undefined,
+            content: this.length === -1 && this.items ? this._contentLength() : undefined,
             anchor: this.anchor,
             along: options.get('panel-side-margins') * s,
             across: options.get('panel-top-bottom-margins') * s,
@@ -214,7 +233,6 @@ export class BarPanel {
         this._setMargins();
         this.panel.set_size(bar.width, bar.height);
         this.style?.placed();
-        this._clock?.update();
         this.hiding?.placed();
         this.bar.placed?.(this);
     }
@@ -278,19 +296,16 @@ export class BarPanel {
         const container = this.panel.statusArea[role]?.container;
         if (!container)
             return null;
-        const parent = container.get_parent();
+        const box = container.get_parent();
         const known = this._taken.find(t => t.container === container);
-        if (parent === this.panel && known)
+        if (box === this.panel && known)
             return container;
-        const place = {
-            container, visible: container.visible,
-            box: parent, index: parent ? parent.get_children().indexOf(container) : 0,
-        };
-        if (known)
-            Object.assign(known, place);
-        else
-            this._taken.push(place);
-        parent?.remove_child(container);
+        const beside = box?.get_children() ?? [], at = beside.indexOf(container);
+        this._taken = this._taken.filter(t => t !== known);
+        this._taken.push({
+            role, container, box, visible: container.visible, before: beside.slice(0, at).reverse(), after: beside.slice(at + 1),
+        });
+        box?.remove_child(container);
         this.panel.add_child(container);
         return container;
     }
@@ -312,14 +327,24 @@ export class BarPanel {
     }
 
     _giveBack() {
+        // Nothing but the system menu on the lock screen.
+        const shown = Object.values(Main.sessionMode.panel ?? {}).flat();
         for (const t of this._taken.reverse()) {
-            const {container, box, index} = t;
+            const {role, container, box, before, after} = t;
             if (container.get_parent() !== this.panel)
                 continue;       // GNOME has it already
             this._noticeVisible(t);
             this.panel.remove_child(container);
-            container.visible = t.visible;
-            box?.insert_child_at_index(container, Math.min(index, box.get_n_children()));
+            container.visible = t.visible && shown.includes(role);
+            // Beside what it was beside. Others came and went: on the right in front of GNOME's things, elsewhere behind.
+            const now = box?.get_children() ?? [], isThere = actor => now.includes(actor);
+            if (box === this.panel._rightBox) {
+                const next = after.find(isThere);
+                box[next ? 'insert_child_below' : 'insert_child_above'](container, next ?? null);
+            } else {
+                const last = before.find(isThere);
+                box?.[last ? 'insert_child_above' : 'insert_child_below'](container, last ?? null);
+            }
         }
         this._taken = [];
     }
@@ -338,19 +363,18 @@ export class BarPanel {
         }
     }
 
-    _setVerticalClock() {
-        const want = this.main && this.vertical;
-        if (want && !this._clock)
-            this._clock = new VerticalClock(Main.panel.statusArea, this);
-        else if (!want && this._clock)
-            this._clock = this._clock.destroy();
+    _setStanding() {
+        if (this.vertical && !this._standing)
+            this._standing = new Standing(this);
+        else if (!this.vertical && this._standing)
+            this._standing = this._standing.destroy();
     }
 
     // ---- layout -----------------------------------------------------------
 
-    /** How wide the text of a clock can be on a bar at the side. */
+    /** How wide a clock or a row of icons can be on a bar at the side: all of it, as both bring their own air. */
     get clockRoom() {
-        return this.thickness * this.scale - 2 * this._padding.across - 2 * this.scale;
+        return this.thickness * this.scale - 2 * this._padding.across;
     }
 
     get _padding() {
@@ -415,20 +439,16 @@ export class BarPanel {
 
     _watchPointer() {
         const {panel, scope} = this;
-        const click = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true});
-        click.connect('recognize', () => {
-            const {x, y} = click.get_coords_abs();
-            if (this.isEmptyAt(x, y))
-                barMenu(this).openAt(x, y);
-        });
-        panel.add_action(click);
-        scope.add(() => panel.remove_action(click));
+        const wanted = onMenuWanted(panel, (x, y) => barMenu(this).openAt(x, y), (x, y) => this.isEmptyAt(x, y));
+        scope.add(() => wanted.forEach(gesture => panel.remove_action(gesture)));
         scope.connect(panel, 'scroll-event', (_a, event) => scrollBar(this, event));
 
         // Pulling at the empty bar takes the maximised window beside it along, on every edge and every screen.
         // GNOME's own way of doing that only knows a bar at the top, and does it with any button.
         const drag = new Clutter.ClickGesture({required_button: Clutter.BUTTON_PRIMARY, recognize_on_press: true});
         drag.connect('recognize', () => this._dragWindow(drag));
+        // Without such a window, a finger that stays still gets the menu.
+        wanted.forEach(gesture => drag.can_not_cancel(gesture));
         panel.add_action_full('everbar-window-drag', Clutter.EventPhase.TARGET, drag);
         scope.add(() => panel.remove_action(drag));
         const gnomes = this.main ? panel._clickGesture : null;
@@ -458,6 +478,12 @@ export class BarPanel {
         return actor === this.panel || actor === this.taskbar || Object.values(BOXES).some(b => this.panel[b] === actor);
     }
 
+    /** The open menu of something on this bar, GNOME's or another extension's. */
+    get openMenu() {
+        const {activeMenu} = Main.panel.menuManager;
+        return activeMenu?.isOpen && this.bar.viewOf(activeMenu.sourceActor) === this ? activeMenu : null;
+    }
+
     /** The bar on the screen, in stage pixels (where it is when it isn't hidden). */
     get rect() {
         const {strip, bar} = this.geometry;
@@ -466,15 +492,16 @@ export class BarPanel {
 
     destroy() {
         this.scope.dispose();
-        for (const part of ['hiding', 'tray', 'style', '_clock', 'taskbar', 'showApps', 'desktopButton'])
+        for (const part of ['hiding', 'tray', 'style', '_standing', 'taskbar', 'showApps', 'desktopButton'])
             this[part]?.destroy();
-        this._clock = null;
+        this._standing = null;
         if (!this.panelBox)
             return;
         if (!this.main) {
             for (const mirror of Object.values(this.panel?.statusArea ?? {}))
                 mirror.destroy();
-            Main.layoutManager.removeChrome(this.panelBox);
+            if (this.panelBox.get_parent())
+                Main.layoutManager.removeChrome(this.panelBox);
             this.panelBox.destroy();
             return;
         }

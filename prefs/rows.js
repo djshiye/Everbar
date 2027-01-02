@@ -57,7 +57,7 @@ export function addReset(row, button) {
 }
 
 /** The usual reset: shows while any of `keys` differs from its default. */
-function bindReset(ctx, row, keys, title) {
+export function bindReset(ctx, row, keys, title) {
     const button = resetButton(title, () => keys.forEach(k => ctx.settings.reset(k)));
     addReset(row, button);
     ctx.watch(keys, () => {
@@ -76,6 +76,19 @@ export function visibleWhen(ctx, widget, keys, test) {
     ctx.watch(keys, () => {
         widget.visible = test(ctx.settings);
     });
+    return widget;
+}
+
+/** For what makes no sense with a single screen. `key`: a switch that, once on, does something there too: then it stays. */
+export function visibleWithScreens(ctx, widget, key = null) {
+    let isNeeded = false;
+    const update = () => {
+        isNeeded ||= key !== null && ctx.settings.get_boolean(key);
+        widget.visible = isNeeded || ctx.screens.length !== 1;
+    };
+    ctx.onScreens(update);
+    if (key)
+        ctx.watch([key], update);
     return widget;
 }
 
@@ -290,6 +303,15 @@ export function colorRow(ctx, key, title, {subtitle = '', alpha = false} = {}) {
     return row;
 }
 
+/** Opens a page on top of the window, or goes back to it when it is there already. */
+export function openSubpage(ctx, page) {
+    const view = page.get_ancestor(Adw.NavigationView);
+    if (view)
+        view.pop_to_page(page);
+    else
+        ctx.window.push_subpage(page);
+}
+
 /** A button row that opens `subpage` (an Adw.NavigationPage made when first asked for). */
 export function subpageRow(ctx, title, subtitle, makePage) {
     const row = actionRow(title, subtitle);
@@ -298,7 +320,7 @@ export function subpageRow(ctx, title, subtitle, makePage) {
     let subpage = null;
     row.connect('activated', () => {
         subpage ??= makePage();
-        ctx.window.push_subpage(subpage);
+        openSubpage(ctx, subpage);
     });
     return row;
 }

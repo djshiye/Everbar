@@ -28,6 +28,28 @@ t.checks(async check => {
     check('letting go opens the marked one', [t.focus(), previews.button], [seen[4], null]);
     t.reset('shortcut-previews');
 
+    // Previews that a click opens go when the pointer leaves them. The keys have none, so they switch windows.
+    t.set('click-action', 'TOGGLE-SHOWPREVIEW');
+    await t.wait(200);
+    const opened = [];
+    for (let i = 0; i < 2; i++) {
+        await key(['Super_L', at('One')]);
+        await t.wait(300);
+        opened.push(t.focus());
+    }
+    check('"Previews or minimise" switches windows with the keys', [new Set(opened).size, opened.includes('d'), previews.button], [2, false, null]);
+    t.reset('click-action');
+
+    const bound = () => ['shortcut', 'intellihide-key-toggle', 'app-hotkey-1'].map(name => Boolean(Main.wm._allowedKeybindings[name]));
+    check('keys for what is on', bound(), [true, false, true]);
+    t.set('hot-keys', false);
+    t.set('intellihide', true);
+    await t.wait(300);
+    check('and none for what is off', bound(), [false, true, false]);
+    t.set('hot-keys', true);
+    t.reset('intellihide');
+    await t.wait(300);
+
     t.set('group-apps', false);
     t.set('hotkeys-overlay-combo', 'ALWAYS');
     await t.wait(400);

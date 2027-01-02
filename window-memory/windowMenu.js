@@ -49,7 +49,7 @@ export class WindowMenuPart {
                 return;
             const {x, y} = this._sourceActor;
             menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-            menu.addAction('Window memory…', () => part._open(window, x, y));
+            menu.addAction('Window Memory…', () => part._open(window, x, y));
         };
         this._manager.showWindowMenuForWindow = this._own;
     }
@@ -112,9 +112,9 @@ export class WindowMenuPart {
                 memory.saveNow(window);
             setOption(key, on);
         })]);
-        const save = new PopupMenu.PopupMenuItem('Save where it is now');
+        const save = new PopupMenu.PopupMenuItem('Save Where It Is Now');
         save.connect('activate', () => memory.saveNow(window));
-        const more = new PopupMenu.PopupMenuItem('More settings…');
+        const more = new PopupMenu.PopupMenuItem('More Settings…');
         more.connect('activate', () => {
             this._settings.set_string('request', `show:${nameNow()}`);
             memory.host.openPreferences();

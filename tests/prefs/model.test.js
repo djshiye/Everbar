@@ -32,9 +32,14 @@ test('reading a screen: id, then index, then the fallback', () => {
     assert.equal(M.readScreen('{"x":-1}', undefined, 100, M.isLength), -1);
 });
 
-test('writing every screen drops entries by index and keeps other screens', () => {
-    const text = M.writeScreen('{"0":"TOP","1":"TOP","away":"LEFT"}', screens.slice(0, 2), null, 'RIGHT');
-    assert.deepEqual(JSON.parse(text), {away: 'LEFT', 'ACM-42': 'RIGHT', 'HDMI-1': 'RIGHT'});
+test('writing every screen reaches new ones too, and a known screen that is away keeps its own', () => {
+    const text = M.writeScreen('{"0":"TOP","1":"TOP","5":"TOP","away":"LEFT"}', screens.slice(0, 2), null, 'RIGHT');
+    const read = screen => M.readScreen(text, screen, 'BOTTOM', M.isEdge);
+    assert.deepEqual(screens.slice(0, 2).map(read), ['RIGHT', 'RIGHT']);
+    for (const index of [0, 1, 2, 3, 5])
+        assert.equal(read({id: 'new', index}), 'RIGHT');
+    assert.equal(read({id: 'away', index: 1}), 'LEFT');
+    assert.equal(read(null), 'RIGHT');
 });
 
 test('writing one screen leaves the others', () => {
@@ -46,6 +51,19 @@ test('writing while the screens are unknown is found by any reader', () => {
     const text = M.writeScreen('{"ACM-42":48}', [], null, 64);
     assert.equal(M.readScreen(text, screens[0], 48, M.isSize), 64);
     assert.equal(M.readScreen(text, screens[1], 48, M.isSize), 64);
+});
+
+test('the same things on every screen: the main one’s, and on a new screen the ones there are', () => {
+    const list = element => [{element, visible: false, position: 'centered'}];
+    const first = (text, screen, where) => M.readElements(text, screen, where)[0].element;
+    const text = JSON.stringify({'ACM-42': list('dateMenu'), 'HDMI-1': list('taskbar')});
+    for (const screen of screens) {
+        assert.equal(first(text, screen, {everywhere: true, main: screens[1]}), 'taskbar');
+        assert.equal(first(text, screen, {everywhere: true, main: screens[3]}), 'dateMenu');
+    }
+    assert.deepEqual(screens.map(s => first(text, s, {everywhere: false, main: screens[1]})),
+        ['dateMenu', 'taskbar', 'showAppsButton', 'showAppsButton']);
+    assert.deepEqual(M.readElements('{}', screens[0], {everywhere: true, main: screens[1]}), M.DEFAULT_ELEMENTS);
 });
 
 test('element lists are cleaned', () => {

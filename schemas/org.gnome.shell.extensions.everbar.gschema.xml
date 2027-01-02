@@ -822,7 +822,7 @@
     </key>
     <key name="stockgs-force-hotcorner" type="b">
       <default>false</default>
-      <summary>Keep the Activities hot corner on the main screen</summary>
+      <summary>Keep the hot corner at the top, also with the bar at the bottom</summary>
     </key>
 
     <!-- System items on the bar -->
@@ -844,7 +844,7 @@
     <key name="status-icon-padding" type="i">
       <default>-1</default>
       <range min="-1" max="64"/>
-      <summary>Space around each system icon, in px (-1: the theme's)</summary>
+      <summary>Space around each status icon, in px (-1: the theme's)</summary>
     </key>
     <key name="leftbox-padding" type="i">
       <default>-1</default>

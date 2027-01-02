@@ -16,9 +16,8 @@ const TRIES = 5;
 const DELAY = 500;
 
 export class DesktopIcons {
-    constructor(settings, host) {
+    constructor(settings) {
         this._settings = settings;
-        this._host = host;
     }
 
     enable() {
@@ -57,7 +56,7 @@ export class DesktopIcons {
     _start() {
         const folder = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
         const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.STDIN_PIPE});
-        const argv = ['gjs', '-m', `${folder}/app/main.js`, this._host.uuid];
+        const argv = ['gjs', '-m', `${folder}/app/main.js`];
         const started = GLib.get_monotonic_time();
         this._cancellable = new Gio.Cancellable();
         try {

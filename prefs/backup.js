@@ -3,6 +3,7 @@
 // tests can run it without a window.
 import GLib from 'gi://GLib';
 
+import {useChosenStyle} from '../bar/titleStyle.js';
 import {ANCHORS, EDGES, POSITIONS, isLength, isSize} from '../shared/model.js';
 
 const FORMAT = 'everbar-settings';
@@ -29,8 +30,8 @@ const JSON_KEYS = {
     'per-app-rules': each(each(v => typeof v === 'boolean')),
 };
 
-/** sources: {section name: Gio.Settings}. Only what the person changed goes in. */
-export function makeBackup(sources) {
+/** sources: {section name: Gio.Settings}; `by`: Everbar's version. Only what the person changed goes in. */
+export function makeBackup(sources, by) {
     const settings = {};
     for (const [section, source] of Object.entries(sources)) {
         const values = {};
@@ -41,7 +42,7 @@ export function makeBackup(sources) {
         }
         settings[section] = values;
     }
-    return `${JSON.stringify({format: FORMAT, version: 1, settings}, null, 2)}\n`;
+    return `${JSON.stringify({format: FORMAT, version: 1, by, settings}, null, 2)}\n`;
 }
 
 function parseValue(schema, key, text) {
@@ -61,9 +62,9 @@ function parseValue(schema, key, text) {
 }
 
 /**
- * Checks a file's text against the schemas of `sources`. Returns {values, skipped, commands},
+ * Checks a file's text against the schemas of `sources`. Returns {values, skipped, commands, isOld},
  * or null if this isn't an Everbar settings file. `values` is a list of {source, key, value};
- * `commands` lists the menu programs the file would add or change.
+ * `commands` lists the menu programs the file would add or change; `isOld`: from before 1.0.6, which didn't say so.
  */
 export function readBackup(text, sources) {
     let data;
@@ -97,9 +98,9 @@ export function readBackup(text, sources) {
         else if (key === 'show-apps-button-context-menu-commands')
             commands.push(...value.deepUnpack());
         else
-            commands.push(...value.deepUnpack().map(title => `Show apps menu item named “${title}”`));
+            commands.push(...value.deepUnpack().map(title => `Show Apps menu item named “${title}”`));
     }
-    return {values, skipped, commands};
+    return {values, skipped, commands, isOld: !data.by};
 }
 
 /** Back to defaults, except Everbar's own notes. */
@@ -120,4 +121,6 @@ export function applyBackup(sources, backup, withCommands) {
         if (!keep.includes(key))
             source.set_value(key, value);
     }
+    if (backup.isOld)
+        useChosenStyle(sources.bar);
 }

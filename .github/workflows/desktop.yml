@@ -44,10 +44,14 @@ jobs:
           AB_RUN_ARGS: --tmpfs /mnt/other:mode=1777 --tmpfs /mnt/tiny:mode=1777,size=64k
         run: |
           tests/desktop/desktop.sh start
-          tests/desktop/desktop.sh check clicks keys numbers dragging pinning titles previews previews-more hiding hiding-more edges looks guests updates neighbours reported \
+          tests/desktop/desktop.sh check clicks keys menus numbers dragging pinning titles previews previews-more hiding hiding-more \
+              edges looks highlights own-colours guests updates neighbours reported \
               memory memory-states memory-rules extension-menu tweaks-behaviour tweaks-menus tweaks-overview tweaks-topbar \
               window-snap window-snap-sizes keep-awake system-monitor desktop-icons desktop-icons-more restore-deep zz-cleanup
           tests/desktop/desktop.sh sh "gjs -m /src/tests/desktop-icons/files.gjs.js"
+          for t in pages windows backup slider; do
+            tests/desktop/desktop.sh sh "GSETTINGS_BACKEND=memory gjs -m /src/tests/prefs/$t.gjs.js /src/dist/everbar@djshiye.github.io"
+          done
           tests/desktop/desktop.sh import
           tests/desktop/desktop.sh stop
 
@@ -56,7 +60,7 @@ jobs:
           AB_SCREENS: 1920x1080 1280x720
         run: |
           tests/desktop/desktop.sh start
-          tests/desktop/desktop.sh check screens other-screen memory-screens two-screens features reported
+          tests/desktop/desktop.sh check screens second-bar additions other-screen memory-screens two-screens features reported
           tests/desktop/desktop.sh stop
 
       - name: Two screens at 125 %
